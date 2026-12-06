@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test } from "vitest";
-import type { LocationsPanel } from "./locations-panel";
+import type { PalletMoveForm } from "./pallet-move-form";
 import type { LocationActionState } from "../../lib/locations/types";
 
 const require = createRequire(import.meta.url);
@@ -17,7 +17,7 @@ function nodes(value: unknown): Element[] {
 }
 function text(value: unknown): string {
   if (typeof value === "string" || typeof value === "number") return String(value);
-  if (Array.isArray(value)) return value.map(text).join(" ").replace(/\s+/g, " ");
+  if (Array.isArray(value)) return value.map(text).join(" ").replace(/\s+/g, " ").trim();
   if (value && typeof value === "object" && "props" in value) return text((value as Element).props.children);
   return "";
 }
@@ -41,8 +41,8 @@ function harness() {
     const [state, setState] = hooks.useState({ error: null, success: null }) as [LocationActionState, (state: LocationActionState) => void];
     return { state, show: setState, clear: () => setState({ error: null, success: null }), clearError: () => { if (state.error) setState({ error: null, success: null }); } };
   };
-  const compiled = { exports: {} as { LocationsPanel: typeof LocationsPanel } };
-  const code = ts.transpileModule(readFileSync(new URL("./locations-panel.tsx", import.meta.url), "utf8"), {
+  const compiled = { exports: {} as { PalletMoveForm: typeof PalletMoveForm } };
+  const code = ts.transpileModule(readFileSync(new URL("./pallet-move-form.tsx", import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
   }).outputText;
   new Function("require", "module", "exports", code)((name: string) => {
@@ -51,31 +51,28 @@ function harness() {
     if (name === "next/navigation") return { useRouter: () => ({ refresh: () => {} }) };
     if (name.endsWith("use-location-feedback")) return { useLocationFeedback: feedback };
     if (name.endsWith("/rules")) return { canLocatePallet: (s: string) => ["in_warehouse", "assigned"].includes(s), findScannedLocation: () => undefined };
-    if (name.endsWith("/actions")) return { createLocation: async () => nextResult, assignLocation: async (_state: unknown, form: FormData) => { calls.push(form); return nextResult; } };
-    if (name.endsWith("design-system")) return { InlineAlert: "alert", SectionHeader: "heading", TableShell: "table-shell" };
-    if (name.endsWith("location-qr")) return { LocationQr: "qr" };
-    if (name.endsWith("location-generator")) return { LocationGenerator: "generator" };
+    if (name === "lucide-react") return { ScanLine: "icon" };
+    if (name.endsWith("/actions")) return { assignLocation: async (_state: unknown, form: FormData) => { calls.push(form); return nextResult; } };
+    if (name.endsWith("design-system")) return { InlineAlert: "alert" };
     if (name.endsWith("searchable-select")) return { SearchableSelect: "searchable-select" };
-    if (name.endsWith("locations-navigation")) return { LocationsNavigation: "locations-navigation" };
-    if (name.endsWith("capacity-editor")) return { CapacityEditor: "capacity-editor" };
     if (name === "@/lib/locations/capacity") return require("../../lib/locations/capacity.ts");
     if (name === "@/lib/locations/suggest") return require("../../lib/locations/suggest.ts");
-    if (name === "@/lib/locations/coordinates") return require("../../lib/locations/coordinates.ts");
     if (name === "@/lib/locations/format") return require("../../lib/locations/format.ts");
     if (name === "@/lib/warehouses/layout") return require("../../lib/warehouses/layout.ts");
     if (name.endsWith("pallet-code-actions")) return { resolvePalletScan: async (code: string) => code === "000123" ? { id: "pallet", qrCode: "PAL-1" } : null };
     if (name.endsWith("qr-scanner")) return { QrScanner: "scanner" };
     if (name.endsWith("pallet-scan-details")) return { PalletScanDetails: "pallet-scan-details" };
-    if (name.endsWith("warehouse-field")) return { WarehouseField: "warehouse-field" };
     if (name === "@/lib/warehouses/types") return require("../../lib/warehouses/types.ts");
     return require(name);
   }, compiled, compiled.exports);
-  const props: Parameters<typeof LocationsPanel>[0] = {
+  const props: Omit<Parameters<typeof PalletMoveForm>[0], "counts"> = {
     locations: ["a", "b"].map((id) => ({ id, company_id: "company", warehouse_code: "DEP-01", code: id.toUpperCase(), aisle: "1", rack: "1", level: "1", position: id, capacity: null })),
     pallets: [{ id: "pallet", qrCode: "PAL-1", status: "in_warehouse", currentLocation: null, warehouseCode: "DEP-01", productName: "Producto", productSku: "SKU", batchNumber: "L", quantity: 1, unitOfMeasure: "unidades" }],
     locationIds: { pallet: null }, companyId: "company", canMove: true, initialPalletId: "pallet",
   };
-  const render = () => { cursor = 0; return nodes(compiled.exports.LocationsPanel(props)); };
+  const capacity = require("../../lib/locations/capacity.ts");
+  // Como en el panel: la ocupación sale de los pallets de cada render.
+  const render = () => { cursor = 0; return nodes(compiled.exports.PalletMoveForm({ ...props, counts: capacity.occupancyCounts(props.pallets) })); };
   const select = (tree: Element[], name: string) => tree.find((n) => n.type === "searchable-select" && n.props.name === name)!;
   const change = (tree: Element[], name: string, value: string) => {
     (select(tree, name).props.onChange as (value: string) => void)(value);
@@ -88,7 +85,7 @@ function harness() {
       constructor() { super(); for (const [name, value] of values) this.set(name, value); }
     };
     try {
-      const form = tree.filter((n) => n.type === "form")[1];
+      const form = tree.filter((n) => n.type === "form")[0];
       (form.props.onSubmit as (e: unknown) => void)({ preventDefault: () => {}, currentTarget: {} });
       await Promise.all(pending.splice(0));
     } finally { globalThis.FormData = previousFormData; }
@@ -141,18 +138,7 @@ test("TRZ-101: solo se ofrecen ubicaciones del depósito del pallet", () => {
   assert.deepEqual(options(h.render()), ["n"]);
 });
 
-test("TRZ-67: solo logística puede configurar capacidad y ambos roles ven ocupación", () => {
-  const h = harness();
-  h.props.locations[0].capacity = 1;
-  h.props.pallets[0] = { ...h.props.pallets[0], currentLocationId: "a" };
-  let tree = h.render();
-  assert.ok(tree.some((n) => text(n.props.children).includes("Completa")));
-  assert.ok(!tree.some((n) => n.type === "button" && text(n.props.children).includes("Editar capacidad")));
-  h.props.canGenerate = true;
-  tree = h.render();
-  assert.ok(tree.some((n) => n.type === "button" && text(n.props.children).includes("Editar capacidad")));
-  assert.ok(tree.some((n) => n.type === "input" && n.props.name === "capacity"));
-});
+
 
 test("TRZ-67: aceptar solo selecciona, permite otra ubicación y confirma por el flujo existente", async () => {
   const h = harness();
@@ -218,13 +204,7 @@ test("TRZ-67: permite confirmar movimientos a destinos completos o excedidos", a
   }
 });
 
-test("TRZ-101: con un solo depósito, el alta de ubicación lo nombra y lo envía", () => {
-  const h = harness();
-  h.props.warehouses = [{ code: "DEP-01", name: "Depósito Central", externalId: null, sourceSystem: "trazflow", active: true, syncedAt: null }];
-  const tree = h.render();
-  assert.ok(tree.some((n) => n.type === "heading" && String(n.props.description).startsWith("Depósito DEP-01 · Depósito Central")));
-  assert.ok(tree.some((n) => n.type === "input" && n.props.name === "warehouseCode" && n.props.value === "DEP-01"));
-});
+
 
 
 test("USB3: resuelve el código externo por UUID antes de seleccionar el pallet para mover", async () => {
@@ -237,4 +217,18 @@ test("USB3: resuelve el código externo por UUID antes de seleccionar el pallet 
   await h.flush();
   assert.equal(h.select(h.render(), "palletId").props.value, "pallet");
   assert.equal(h.calls.length, 0);
+});
+
+test("desde una posición: el destino queda elegido y se conserva al elegir un pallet del mismo depósito", () => {
+  const h = harness();
+  h.props.initialPalletId = "";
+  h.props.initialLocationId = "b";
+  h.props.pallets.push({ ...h.props.pallets[0], id: "norte", qrCode: "PAL-N", warehouseCode: "DEPOSITO-NORTE" });
+  let tree = h.render();
+  assert.equal(h.select(tree, "locationId").props.value, "b");
+  h.change(tree, "palletId", "pallet");
+  tree = h.render();
+  assert.equal(h.select(tree, "locationId").props.value, "b");
+  h.change(tree, "palletId", "norte");
+  assert.equal(h.select(h.render(), "locationId").props.value, "");
 });

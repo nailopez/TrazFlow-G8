@@ -128,7 +128,9 @@ createServer(async (req, res) => {
   if (url.pathname === '/rest/v1/rpc/dashboard_dispatch_accuracy') return send([{ clean: 9, total: 10 }]);
   if (url.pathname === '/rest/v1/rpc/record_dashboard_snapshot') { snapshotsRecorded++; return send(null); }
   if (url.pathname === '/rest/v1/dashboard_daily_snapshots') return send(lastDays(10).map((day, index) => ({ day, critical_alerts: index % 3, stale_pallets: index % 2 })));
-  if (url.pathname === '/rest/v1/warehouse_locations') return send([{ id: 'location-demo', warehouse_code: 'CENTRAL', capacity: 20 }]);
+  // Ubicaciones lee la fila completa; Inicio y Stock, solo depósito y capacidad.
+  if (url.pathname === '/rest/v1/warehouse_locations') return send([{ id: 'location-demo', company_id: 'company-demo', warehouse_code: 'CENTRAL', code: 'A-01-1-1',
+    aisle: 'A', rack: '01', level: '1', position: '1', capacity: 20 }]);
   // Stock: el depósito central tiene un conteo de inventario abierto.
   if (url.pathname === '/rest/v1/inventory_count_sessions') return send([{ warehouse_code: 'CENTRAL' }]);
   if (url.pathname === '/rest/v1/rpc/get_pending_access_requests') return send([]);

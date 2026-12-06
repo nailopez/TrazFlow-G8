@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { InlineAlert, SectionHeader } from "@/components/ui/design-system";
+import { InlineAlert } from "@/components/ui/design-system";
 import { generateLocations, type GenerateLocationsState } from "@/lib/locations/actions";
 import { expandLocationRange, generatedLocationCode, locationCombinations } from "@/lib/locations/generation";
 import { activeWarehouses, warehouseLabel, type Warehouse } from "@/lib/warehouses/types";
@@ -10,9 +10,10 @@ import { SearchableSelect } from "./searchable-select";
 import { parseCapacity } from "@/lib/locations/capacity";
 
 const initial: GenerateLocationsState = { error: null, success: null };
-export function LocationGenerator({ warehouses, layouts }: { warehouses: Warehouse[]; layouts: Record<string, WarehouseLayout> }) {
+/** Pestaña "Varias por rango" de "Agregar posiciones" (solo logística). */
+export function LocationGenerator({ warehouses, layouts, initialWarehouse = "" }: { warehouses: Warehouse[]; layouts: Record<string, WarehouseLayout>; initialWarehouse?: string }) {
   const active = activeWarehouses(warehouses);
-  const [code, setCode] = useState(active.length === 1 ? active[0].code : "");
+  const [code, setCode] = useState(active.some((w) => w.code === initialWarehouse) ? initialWarehouse : active.length === 1 ? active[0].code : "");
   const [starts, setStarts] = useState(["", "", "", ""]);
   const [ends, setEnds] = useState(["", "", "", ""]);
   const [capacity, setCapacity] = useState("");
@@ -40,8 +41,8 @@ export function LocationGenerator({ warehouses, layouts }: { warehouses: Warehou
       setConfirming(false);
     });
   }
-  return <section id="generar-ubicaciones" className="surface scroll-mt-40 space-y-4 p-6 lg:scroll-mt-24">
-    <SectionHeader title="Generar ubicaciones" description="Combiná rangos de letras o números. Máximo 2.000 ubicaciones por operación." />
+  return <div className="space-y-4">
+    <p className="meta">Combiná rangos de letras o números. Máximo 2.000 ubicaciones por operación.</p>
     <form onSubmit={submit} className="space-y-4" aria-busy={pending}>
       <SearchableSelect label="Depósito" placeholder="Seleccioná el depósito" value={code} disabled={pending} options={active.map((warehouse) => ({ value: warehouse.code, label: warehouseLabel(warehouse) }))} onChange={(value) => { setCode(value); setStarts(["", "", "", ""]); setEnds(["", "", "", ""]); setConfirming(false); setState(initial); }} />
       {layout?.map((level, index) => <fieldset key={`${code}-${index}`} className="grid gap-3 sm:grid-cols-2"><legend className="form-label">{level.label}</legend><label className="form-label">Desde<input className="form-control mt-2" value={starts[index]} maxLength={40} disabled={pending} onChange={(event) => change(setStarts, index, event.target.value)} /></label><label className="form-label">Hasta<input className="form-control mt-2" value={ends[index]} maxLength={40} disabled={pending} onChange={(event) => change(setEnds, index, event.target.value)} /></label></fieldset>)}
@@ -52,5 +53,5 @@ export function LocationGenerator({ warehouses, layouts }: { warehouses: Warehou
       {state.error && <InlineAlert variant="danger">{state.error}</InlineAlert>}
       {state.success && <InlineAlert variant="success">Creadas: {state.created}. Omitidas por coordenadas existentes: {state.skipped}. Rechazadas por conflicto de código: {state.rejected}.</InlineAlert>}
     </form>
-  </section>;
+  </div>;
 }

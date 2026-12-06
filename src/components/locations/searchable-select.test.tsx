@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { filterOptions, SearchableSelect } from "./searchable-select";
-import { LocationsNavigation } from "./locations-navigation";
+import { AddLocationsDialog } from "./add-locations-dialog";
 
 describe("buscador de ubicaciones", () => {
   const options = [
@@ -19,12 +19,19 @@ describe("buscador de ubicaciones", () => {
     expect(markup).toContain('name="palletId" value="2"');
     expect(markup).toContain("PAL-02 · Semillas");
   });
-  it("muestra solo las secciones del rol", () => {
-    const manager = renderToStaticMarkup(<LocationsNavigation canGenerate canMove={false} />);
-    const operator = renderToStaticMarkup(<LocationsNavigation canGenerate={false} canMove />);
-    expect(manager).toContain("Generar ubicaciones");
-    expect(manager).toContain("Consultar pallet");
-    expect(operator).not.toContain("Generar ubicaciones");
-    expect(operator).toContain("Asignar o cambiar ubicación");
+  it("Agregar posiciones: por rango y capacidad solo para logística", () => {
+    const warehouses = [{ code: "DEP-01", name: "Central", externalId: null, sourceSystem: "trazflow" as const, active: true, syncedAt: null }];
+    const layouts = { "DEP-01": [{ label: "Pasillo" }, { label: "Estantería" }] };
+    const props = { open: true, onClose: () => {}, warehouses, layouts, warehouseCode: "DEP-01" };
+    const manager = renderToStaticMarkup(<AddLocationsDialog {...props} canGenerate />);
+    const operator = renderToStaticMarkup(<AddLocationsDialog {...props} canGenerate={false} />);
+    expect(manager).toContain("Varias por rango");
+    expect(manager).toContain('name="capacity"');
+    expect(operator).not.toContain("Varias por rango");
+    expect(operator).not.toContain('name="capacity"');
+    // Con un solo depósito activo, el alta lo nombra y lo envía.
+    expect(operator).toContain("Depósito DEP-01 · Central");
+    expect(operator).toContain('name="warehouseCode" value="DEP-01"');
+    expect(operator).toContain("Estantería");
   });
 });

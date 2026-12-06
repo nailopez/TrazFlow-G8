@@ -17,12 +17,15 @@ export function occupancyCounts(pallets: Pick<Pallet, "status" | "currentLocatio
   return counts;
 }
 
-export function occupancy(count: number, capacity: number | null) {
-  if (capacity === null) return { label: "Capacidad sin definir", percent: null, color: "bg-stone-400" };
+/** Estado de una posición según su ocupación; las casillas de Ubicaciones lo usan como clase (`is-<estado>`). */
+export type OccupancyState = "nocap" | "empty" | "available" | "almost" | "full" | "over";
+
+export function occupancy(count: number, capacity: number | null): { label: string; percent: number | null; state: OccupancyState } {
+  if (capacity === null) return { label: "Capacidad sin definir", percent: null, state: "nocap" };
   const percent = count / capacity * 100;
-  if (count === 0) return { label: "Vacía", percent, color: "bg-emerald-500" };
-  if (percent < 80) return { label: "Disponible", percent, color: "bg-emerald-500" };
-  if (percent < 100) return { label: "Casi completa", percent, color: "bg-amber-500" };
-  if (percent === 100) return { label: "Completa", percent, color: "bg-orange-500" };
-  return { label: "Capacidad excedida", percent, color: "bg-red-600" };
+  if (count === 0) return { label: "Vacía", percent, state: "empty" };
+  if (percent < 80) return { label: "Disponible", percent, state: "available" };
+  if (percent < 100) return { label: "Casi completa", percent, state: "almost" };
+  if (percent === 100) return { label: "Completa", percent, state: "full" };
+  return { label: "Capacidad excedida", percent, state: "over" };
 }

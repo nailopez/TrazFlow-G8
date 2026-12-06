@@ -1,181 +1,226 @@
 ﻿"use client";
 import Link from "next/link";
-import { useCallback, useMemo, useState, useTransition, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
-import { resolvePalletScan } from "@/lib/scans/pallet-code-actions";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { ClipboardCheck, PackageSearch, Plus, ScanLine, Search, X } from "lucide-react";
 import { QrScanner } from "@/components/pallet-validation/qr-scanner";
-import { PalletScanDetails } from "@/components/pallets/pallet-scan-details";
-import { InlineAlert, SectionHeader, TableShell } from "@/components/ui/design-system";
-import { createLocation, assignLocation } from "@/lib/locations/actions";
-import { canLocatePallet, findScannedLocation } from "@/lib/locations/rules";
-import { LOCATION_COORDINATES } from "@/lib/locations/coordinates";
-import { formatLocationCoordinates } from "@/lib/locations/format";
+import { EmptyState } from "@/components/ui/design-system";
+import { Modal } from "@/components/ui/modal";
+import { occupancyCounts } from "@/lib/locations/capacity";
+import { findScannedLocation } from "@/lib/locations/rules";
+import { MAX_PALLET_HINTS, matchesPosition, palletHints, placesSummary, shelfAisles, warehousePositions, type PalletHint } from "@/lib/locations/shelves";
+import { PALLET_STATUS_LABELS } from "@/lib/pallets/labels";
+import { resolvePalletScan } from "@/lib/scans/pallet-code-actions";
+import type { WarehouseLocation } from "@/lib/locations/types";
 import { DEFAULT_LAYOUT, type WarehouseLayout } from "@/lib/warehouses/layout";
-import type { LocationActionState, WarehouseLocation } from "@/lib/locations/types";
 import type { Pallet } from "@/lib/types";
-import { activeWarehouses, warehouseLabel, type Warehouse } from "@/lib/warehouses/types";
-import { LocationQr } from "./location-qr";
-import { LocationGenerator } from "./location-generator";
-import { useLocationFeedback } from "./use-location-feedback";
-import { SearchableSelect } from "./searchable-select";
-import { LocationsNavigation } from "./locations-navigation";
+import { warehouseLabel, type Warehouse } from "@/lib/warehouses/types";
+import { AddLocationsDialog } from "./add-locations-dialog";
 import { CapacityEditor } from "./capacity-editor";
-import { occupancy, occupancyCounts } from "@/lib/locations/capacity";
-import { suggestLocation } from "@/lib/locations/suggest";
+import { PalletMoveForm } from "./pallet-move-form";
+import { NoPositionSelected, PositionDetail, ShelfBoard, ShelfLegend } from "./shelf-board";
 
-const initial: LocationActionState = { error: null, success: null };
-function Result({ state }: { state: LocationActionState }) {
-  return <>{state.error && <InlineAlert variant="danger">{state.error}</InlineAlert>}{state.success && <InlineAlert variant="success">{state.success}</InlineAlert>}</>;
+/** Debajo de este ancho el detalle de la posición se abre en un diálogo en vez de al costado. */
+const NARROW = 900;
+
+/** Refleja el depósito elegido en la URL, para que sobreviva a una recarga. */
+function setUrlParam(name: string, value: string) {
+  const params = new URLSearchParams(window.location.search);
+  if (value) params.set(name, value);
+  else params.delete(name);
+  const query = params.toString();
+  window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
 }
-export function LocationsPanel({ locations, pallets, warehouses = [], layouts = {}, locationIds, companyId, canMove, canGenerate = false, initialPalletId = "", initialWarehouse = "" }: {
+
+/** Depósito con el que arranca: el de ?deposito=, el del pallet de ?pallet=, o el primero activo con posiciones. */
+function startWarehouse(warehouses: Warehouse[], locations: WarehouseLocation[], initialWarehouse: string, palletWarehouse: string | null | undefined) {
+  if (warehouses.some((w) => w.code === initialWarehouse)) return initialWarehouse;
+  if (palletWarehouse && warehouses.some((w) => w.code === palletWarehouse)) return palletWarehouse;
+  const withPositions = new Set(locations.map((l) => l.warehouse_code));
+  return (warehouses.find((w) => w.active && withPositions.has(w.code)) ?? warehouses.find((w) => w.active) ?? warehouses[0])?.code ?? "";
+}
+
+export function LocationsPanel({ locations, pallets, warehouses = [], layouts = {}, locationIds, companyId, canMove, canGenerate = false, initialPalletId = "", initialWarehouse = "", countingWarehouses = [] }: {
   locations: WarehouseLocation[]; pallets: Pallet[]; warehouses?: Warehouse[]; layouts?: Record<string, WarehouseLayout>; locationIds: Record<string, string | null>; companyId: string; canMove: boolean; canGenerate?: boolean; initialPalletId?: string;
-  /** Depósito con el que arranca filtrado el catálogo (viene de Stock: "Ver mapa de ubicaciones"). */
+  /** Depósito con el que arranca (viene de Stock: "Ver mapa de ubicaciones"). */
   initialWarehouse?: string;
+  /** Depósitos con un conteo de inventario abierto: el botón dice "Retomar conteo". */
+  countingWarehouses?: string[];
 }) {
-  const router = useRouter();
-  const created = useLocationFeedback();
-  const moved = useLocationFeedback();
-  const [creating, startCreate] = useTransition();
-  const [moving, startMove] = useTransition();
-  const [resolving, startResolving] = useTransition();
-  const [palletId, setPalletId] = useState(initialPalletId);
-  const [locationId, setLocationId] = useState("");
-  const [scan, setScan] = useState<"pallet" | "location" | null>(null);
-  const [scanError, setScanError] = useState<string | null>(null);
-  const [scanVersion, setScanVersion] = useState(0);
-  const [filter, setFilter] = useState("");
-  const [catalogWarehouse, setCatalogWarehouse] = useState(warehouses.some((w) => w.code === initialWarehouse) ? initialWarehouse : "");
-  const [creationWarehouse, setCreationWarehouse] = useState("");
+  const initialPallet = pallets.find((p) => p.id === initialPalletId);
+  // Se muestran los depósitos activos y los inactivos que todavía tienen posiciones.
+  const visibleWarehouses = useMemo(() => {
+    const withPositions = new Set(locations.map((l) => l.warehouse_code));
+    return warehouses.filter((w) => w.active || withPositions.has(w.code));
+  }, [warehouses, locations]);
+  const [warehouseCode, setWarehouseCode] = useState(() => startWarehouse(visibleWarehouses, locations, initialWarehouse, initialPallet?.warehouseCode));
+  const [selectedId, setSelectedId] = useState<string | null>(initialPallet ? locationIds[initialPallet.id] ?? null : null);
+  // ?pallet= (desde Trazabilidad): logística llega con el pallet buscado; depósito, con el diálogo de mover abierto.
+  const [search, setSearch] = useState(initialPallet && !canMove ? initialPallet.qrCode : "");
+  const [onlyFree, setOnlyFree] = useState(false);
+  const [move, setMove] = useState<{ palletId: string; locationId: string } | null>(initialPallet && canMove ? { palletId: initialPallet.id, locationId: "" } : null);
+  const [adding, setAdding] = useState(false);
   const [editingCapacity, setEditingCapacity] = useState<WarehouseLocation | null>(null);
+  const [narrow, setNarrow] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [resolving, startResolving] = useTransition();
+  const boardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const node = boardRef.current;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    const update = () => setNarrow(node.clientWidth < NARROW);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
   const counts = useMemo(() => occupancyCounts(pallets), [pallets]);
-  const pallet = pallets.find((p) => p.id === palletId);
-  // TRZ-101: un pallet solo se ubica en su depósito (mover entre depósitos es una transferencia, fuera de alcance).
-  const destinations = pallet?.warehouseCode ? locations.filter((l) => l.warehouse_code === pallet.warehouseCode) : locations;
-  const destination = destinations.find((l) => l.id === locationId);
-  const active = activeWarehouses(warehouses);
-  const selectedWarehouse = creationWarehouse || (active.length === 1 ? active[0].code : "");
-  const selectedLayout = selectedWarehouse ? layouts[selectedWarehouse] ?? DEFAULT_LAYOUT : null;
-  const locationDescription = (location: WarehouseLocation) => formatLocationCoordinates(location, layouts[location.warehouse_code] ?? DEFAULT_LAYOUT);
-  const sameLocation = Boolean(pallet && destination && locationIds[palletId] === locationId);
-  const suggestion = canMove ? suggestLocation(pallet ? { ...pallet, currentLocationId: locationIds[pallet.id] ?? null } : undefined, companyId, warehouses, locations, counts) : { kind: "ineligible" as const };
-  const destinationCount = destination ? counts.get(destination.id) ?? 0 : 0;
-  const destinationOccupancy = destination ? occupancy(destinationCount, destination.capacity) : null;
-  const clearMoveError = moved.clearError;
+  const warehouse = visibleWarehouses.find((w) => w.code === warehouseCode);
+  const layout = layouts[warehouseCode] ?? DEFAULT_LAYOUT;
+  const positions = useMemo(() => warehousePositions(locations, pallets, warehouseCode), [locations, pallets, warehouseCode]);
+  const visible = useMemo(() => positions.filter((p) => matchesPosition(p, search, onlyFree)), [positions, search, onlyFree]);
+  const aisles = useMemo(() => shelfAisles(visible, positions, layout.length), [visible, positions, layout.length]);
+  const summary = placesSummary(positions);
+  const selected = positions.find((p) => p.location.id === selectedId) ?? null;
+  const counting = countingWarehouses.includes(warehouseCode);
+  const filtering = Boolean(search.trim()) || onlyFree;
+  const name = warehouse ? warehouseLabel(warehouse) : warehouseCode;
+  const hints = useMemo(() => palletHints(pallets, locations, search, warehouseCode), [pallets, locations, search, warehouseCode]);
 
-  const choosePallet = useCallback((id: string) => {
-    if (id !== palletId) setLocationId("");
-    setPalletId(id);
-  }, [palletId]);
-
-  function submitCreate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (creating) return;
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    created.clear();
-    startCreate(async () => {
-      try {
-        const result = await createLocation(initial, data);
-        created.show(result);
-        if (result.success && form.isConnected) form.reset();
-      } catch {
-        created.show({ error: "No se pudo confirmar la creación. Actualizá el catálogo antes de volver a intentar.", success: null });
-      }
-    });
-  }
-  function submitMove(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (moving || resolving || !pallet || !destination || sameLocation || !canLocatePallet(pallet.status)) return;
-    const data = new FormData(event.currentTarget);
-    moved.clear();
+  /** `keepSearch`: el link "está en Depósito X" cambia de depósito sin perder lo que se buscó. */
+  function changeWarehouse(code: string, keepSearch = false) {
+    setWarehouseCode(code);
+    setSelectedId(null);
+    if (!keepSearch) setSearch("");
+    setOnlyFree(false);
     setScanError(null);
-    startMove(async () => {
+    setUrlParam("deposito", code);
+  }
+
+  /** Escanear hace la misma búsqueda: un pallet queda en la barra; la etiqueta de una posición abre su casilla. */
+  function onScan(value: string) {
+    setScanning(false);
+    setScanError(null);
+    const code = value.trim();
+    const pallet = pallets.find((p) => p.qrCode === code);
+    if (pallet) { setSearch(pallet.qrCode); return; }
+    const location = findScannedLocation(locations, value);
+    if (location && visibleWarehouses.some((w) => w.code === location.warehouse_code)) {
+      changeWarehouse(location.warehouse_code);
+      setSelectedId(location.id);
+      return;
+    }
+    startResolving(async () => {
       try {
-        moved.show(await assignLocation(initial, data));
+        const identity = await resolvePalletScan(value);
+        const found = identity ? pallets.find((p) => p.id === identity.id) : undefined;
+        if (found) setSearch(found.qrCode);
+        else setScanError("No encontramos un pallet ni una posición con ese código.");
       } catch {
-        moved.show({ error: "No se pudo confirmar el resultado del movimiento. Actualizá los datos antes de volver a intentar.", success: null });
+        setScanError("No se pudo consultar el código. Intentá nuevamente.");
       }
     });
   }
-  const onScan = useCallback((value: string) => {
-    setScan(null); setScanError(null); clearMoveError();
-    if (scan === "pallet") {
-      setScanVersion((version) => version + 1);
-      const found = pallets.find((p) => p.qrCode === value && value === value.trim());
-      if (found) { choosePallet(found.id); return; }
-      startResolving(async () => {
-        try {
-          const identity = await resolvePalletScan(value);
-          if (identity && pallets.some((p) => p.id === identity.id)) {
-            choosePallet(identity.id);
-          } else {
-            choosePallet("");
-            setScanError("El pallet no existe o no está disponible para ubicar.");
-          }
-        } catch {
-          choosePallet("");
-          setScanError("No se pudo consultar el código. Intentá nuevamente.");
-        }
-      });
-    } else {
-      const found = findScannedLocation(locations, value);
-      if (!found) { setScanError("La ubicación no existe o no pertenece a tu empresa."); return; }
-      const scannedPalletWarehouse = pallets.find((p) => p.id === palletId)?.warehouseCode;
-      if (scannedPalletWarehouse && found.warehouse_code !== scannedPalletWarehouse) {
-        setScanError(`La ubicación ${found.code} es del depósito ${found.warehouse_code} y el pallet está en ${scannedPalletWarehouse}.`);
-        return;
-      }
-      setLocationId(found.id);
-    }
-  }, [scan, pallets, locations, palletId, clearMoveError, choosePallet, setScan]);
-  return <div className="space-y-8">
-    <LocationsNavigation canGenerate={canGenerate} canMove={canMove} />
-    <section id="crear-ubicacion" className="surface scroll-mt-40 space-y-4 p-6 lg:scroll-mt-24">
-      <SectionHeader title="Crear ubicación" description={`${active.length === 1 ? `Depósito ${warehouseLabel(active[0])} · ` : ""}Los códigos y coordenadas permanecen estables.`} />
-      <form onSubmit={submitCreate} onChange={created.clearError} aria-busy={creating} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <label className="form-label">Código único<input name="code" disabled={creating} required maxLength={40} pattern="[A-Za-z0-9][A-Za-z0-9_-]{0,39}" className="form-control mt-2" /></label>
-        {active.length > 1 ? <SearchableSelect label="Depósito" placeholder="Seleccioná el depósito" name="warehouseCode" value={selectedWarehouse} required disabled={creating} options={active.map((warehouse) => ({ value: warehouse.code, label: warehouseLabel(warehouse) }))} onChange={(value) => { setCreationWarehouse(value); created.clearError(); }} /> : <input type="hidden" name="warehouseCode" value={selectedWarehouse} />}
-        {selectedLayout?.map((level, index) => <label key={`${selectedWarehouse}-${index}`} className="form-label">{level.label}<input name={LOCATION_COORDINATES[index]} disabled={creating} required maxLength={40} className="form-control mt-2" /></label>)}
-        {canGenerate && <label className="form-label">Capacidad máxima (pallets, opcional)<input name="capacity" type="number" min="1" max="2147483647" step="1" disabled={creating} className="form-control mt-2" /></label>}
-        <button disabled={creating || !selectedLayout} className="button-primary self-end">{creating ? "Creando…" : "Crear ubicación"}</button>
-        <div className="sm:col-span-2"><Result state={created.state} /></div>
-      </form>
-    </section>
-    {canGenerate && <LocationGenerator warehouses={warehouses} layouts={layouts} />}
-    <section id="consultar-pallet" className="surface scroll-mt-40 space-y-4 p-6 lg:scroll-mt-24">
-      <SectionHeader title={canMove ? "Asignar o cambiar ubicación" : "Consultar ubicación de un pallet"} />
-      <form onSubmit={submitMove} aria-busy={moving || resolving} className="space-y-4">
-        <SearchableSelect label="Pallet" placeholder="Seleccionar pallet" name="palletId" value={palletId} required disabled={moving || resolving} options={pallets.map((p) => ({ value: p.id, label: `${p.qrCode} · ${p.productName}`, search: p.productSku }))} onChange={(value) => { choosePallet(value); clearMoveError(); setScanError(null); }} />
-        <button type="button" className="button-secondary" disabled={moving || resolving} onClick={() => { setScanError(null); clearMoveError(); setScan("pallet"); }}>Escanear pallet</button>
-        {pallet && <div className="space-y-2 text-sm"><p>Ubicación actual: <strong>{pallet.currentLocation ?? "Sin asignar"}</strong></p><Link className="table-action" href={`/dashboard/traceability?qr=${encodeURIComponent(pallet.qrCode)}`}>Ver ficha e historial</Link></div>}
-        {pallet && <PalletScanDetails key={`${pallet.id}:${pallet.currentLocation}:${moved.state.success}:${scanVersion}`} qrCode={pallet.qrCode} />}
-        {canMove && <>
-          {suggestion.kind === "suggested" && <div className="rounded border border-[var(--border)] bg-[var(--surface)] p-4 space-y-2"><strong>Ubicación sugerida</strong><p>{suggestion.location.warehouse_code} / {suggestion.location.code} · {locationDescription(suggestion.location)}</p><p>{suggestion.count}{suggestion.known ? ` / ${suggestion.location.capacity} pallets · ${Number(occupancy(suggestion.count, suggestion.location.capacity).percent?.toFixed(1))}% · ${occupancy(suggestion.count, suggestion.location.capacity).label}` : " pallets · Capacidad sin definir"}</p><p className="text-sm">{suggestion.known ? "Tiene el menor porcentaje de ocupación entre las ubicaciones disponibles." : "Tiene la menor cantidad de pallets entre las ubicaciones sin capacidad definida. El espacio disponible no está verificado: comprobalo físicamente."}</p><button type="button" className="button-secondary" disabled={moving || resolving} onClick={() => { setLocationId(suggestion.location.id); clearMoveError(); setScanError(null); }}>Aceptar sugerencia</button></div>}
-          {suggestion.kind === "no_locations" && <InlineAlert>El depósito no tiene ubicaciones. Podés consultar el catálogo o seleccionar manualmente cuando exista una ubicación.</InlineAlert>}
-          {suggestion.kind === "full" && <InlineAlert>No hay sugerencias disponibles: las ubicaciones con capacidad definida están completas. Podés elegir una manualmente.</InlineAlert>}
-          <SearchableSelect label="Ubicación de destino" placeholder="Seleccionar ubicación" name="locationId" value={destination?.id ?? ""} required disabled={moving || resolving} options={destinations.map((l) => ({ value: l.id, label: `${l.warehouse_code} / ${l.code} · ${locationDescription(l)}` }))} onChange={(value) => { setLocationId(value); clearMoveError(); setScanError(null); }} />
-          <button type="button" className="button-secondary" disabled={moving || resolving} onClick={() => { setScanError(null); clearMoveError(); setScan("location"); }}>Escanear ubicación</button>
-          {destination && destinationOccupancy?.percent === null && <InlineAlert>La capacidad no está definida; no se puede verificar el espacio disponible. Comprobalo físicamente.</InlineAlert>}
-          {destination && destinationOccupancy?.percent !== null && destinationOccupancy && destinationOccupancy.percent >= 100 && <InlineAlert>La ubicación está {destinationOccupancy.percent > 100 ? "con capacidad excedida" : "completa"}: {destinationCount} / {destination.capacity} pallets ({Number(destinationOccupancy.percent.toFixed(1))}%). La capacidad es orientativa.</InlineAlert>}
-          <input type="hidden" name="expectedLocationId" value={palletId ? locationIds[palletId] ?? "" : ""} />
-          {pallet && !canLocatePallet(pallet.status) && <InlineAlert variant="danger">El pallet ya no está en depósito.</InlineAlert>}
-          {sameLocation && <InlineAlert>El pallet ya se encuentra en esta ubicación.</InlineAlert>}
-          {pallet && destination && !sameLocation && <p className="text-sm">Confirmar movimiento de {pallet.qrCode}: {pallet.currentLocation ?? "Sin ubicación"} → {destination.warehouse_code} / {destination.code}</p>}
-          <div className="flex flex-wrap gap-3"><button className="button-primary" disabled={moving || resolving || !pallet || !destination || !canLocatePallet(pallet.status) || sameLocation}>{moving ? "Registrando…" : "Confirmar ubicación"}</button><button type="button" className="button-secondary" disabled={moving || resolving} onClick={() => { moved.clearError(); setScanError(null); router.refresh(); }}>Actualizar datos</button></div>
-          <Result state={moved.state} />
-        </>}
-        {scanError && <InlineAlert variant="danger">{scanError}</InlineAlert>}
-      </form>
-    </section>
-    <section id="ubicaciones-disponibles" className="scroll-mt-40 space-y-4 lg:scroll-mt-24">
-      <SectionHeader title="Ubicaciones disponibles" description="La capacidad es orientativa y no bloquea los movimientos." />
-      <div className="grid gap-3 sm:grid-cols-2">{warehouses.length > 1 && <label className="form-label">Depósito<select value={catalogWarehouse} onChange={(e) => setCatalogWarehouse(e.target.value)} className="form-control mt-2"><option value="">Todos los depósitos</option>{warehouses.map((w) => <option key={w.code} value={w.code}>{warehouseLabel(w)}</option>)}</select></label>}<label className="form-label">Buscar por código<input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} className="form-control mt-2" /></label></div>
-      <TableShell label="Catálogo de ubicaciones"><table className="data-table"><thead><tr><th>Depósito / Código</th><th>Coordenadas</th><th>Ocupación</th><th>Etiqueta</th>{canGenerate && <th>Capacidad</th>}</tr></thead><tbody>
-        {locations.filter((l) => (!catalogWarehouse || l.warehouse_code === catalogWarehouse) && l.code.includes(filter.trim().toUpperCase())).map((l) => { const count = counts.get(l.id) ?? 0; const state = occupancy(count, l.capacity); return <tr key={l.id}><td className="font-mono">{l.warehouse_code} / {l.code}</td><td>{locationDescription(l)}</td><td><div>{count}{l.capacity === null ? " pallets" : ` / ${l.capacity} pallets · ${Number(state.percent?.toFixed(1))}%`}</div><div className="text-sm">{state.label}</div>{state.percent !== null && <div className="mt-1 h-2 w-28 overflow-hidden rounded bg-[var(--sunken-strong)]" role="progressbar" aria-label={`Ocupación de ${l.code}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(state.percent, 100)} aria-valuetext={`${Number(state.percent.toFixed(1))}%`}><div className={`h-full ${state.color}`} style={{ width: `${Math.min(state.percent, 100)}%` }} /></div>}</td><td><LocationQr location={l} layout={layouts[l.warehouse_code] ?? DEFAULT_LAYOUT} /></td>{canGenerate && <td><button type="button" className="table-action" onClick={() => setEditingCapacity(l)}>Editar capacidad</button></td>}</tr>; })}
-      </tbody></table></TableShell>
-      {locations.length === 0 && <p className="text-sm text-[var(--ink-3)]">Todavía no hay ubicaciones. Creá la primera para comenzar.</p>}
-    </section>
-    {scan && <QrScanner palletFormats={scan === "pallet"} title={scan === "location" ? "Escanear ubicación" : "Escanear pallet"} description="Apuntá la cámara al código QR de la etiqueta." disabled={moving || resolving} onCancel={() => setScan(null)} onScan={onScan} />}
+
+  function warehouseLink(code: string | null) {
+    const target = visibleWarehouses.find((w) => w.code === code);
+    if (!target) return <b>{code}</b>;
+    if (target.code === warehouseCode) return <b>{target.name || target.code}</b>;
+    return <button type="button" className="ubi-hint-link" onClick={() => changeWarehouse(target.code, true)}>{target.name || target.code}</button>;
+  }
+
+  function hintText(hint: PalletHint) {
+    const code = <Link className="code ubi-hint-code" href={`/dashboard/traceability?qr=${encodeURIComponent(hint.pallet.qrCode)}`} aria-label={`Ver trazabilidad del pallet ${hint.pallet.qrCode}`}>{hint.pallet.qrCode}</Link>;
+    if (hint.kind === "other") return <>{code} está en {warehouseLink(hint.warehouseCode)}</>;
+    if (hint.kind === "unplaced") return <>{code} está en {warehouseLink(hint.warehouseCode)}, sin posición</>;
+    if (hint.kind === "no_warehouse") return <>{code} no tiene depósito asignado</>;
+    return <>{code} ya no está en depósito ({PALLET_STATUS_LABELS[hint.pallet.status].toLocaleLowerCase("es-AR")})</>;
+  }
+
+  const detail = selected ? <PositionDetail position={selected} warehouseName={name} layout={layout} canMove={canMove} canEditCapacity={canGenerate} canSeeStock={canGenerate}
+    onPlace={() => setMove({ palletId: "", locationId: selected.location.id })} onEditCapacity={() => setEditingCapacity(selected.location)} /> : null;
+
+  if (!visibleWarehouses.length) {
+    return <EmptyState title="Todavía no hay depósitos" description={canGenerate ? "Cargá un depósito en Administrar depósitos para empezar a registrar sus posiciones." : "Pedile a logística que cargue un depósito para empezar a registrar posiciones."} />;
+  }
+
+  return <div className="ubi-board" ref={boardRef}>
+    <div className="ubi-actionbar">
+      {visibleWarehouses.length > 1 && (visibleWarehouses.length <= 4
+        ? <div className="seg" role="group" aria-label="Depósito">
+          {visibleWarehouses.map((w) => <button key={w.code} type="button" className="seg-item" aria-pressed={w.code === warehouseCode} onClick={() => changeWarehouse(w.code)}>
+            {w.name || w.code}{countingWarehouses.includes(w.code) ? <><span className="stock-count-dot-inline" aria-hidden="true" /><span className="sr-only"> (conteo en curso)</span></> : null}
+          </button>)}
+        </div>
+        : <label className="ubi-select"><span className="label">Depósito</span>
+          <select className="form-control" value={warehouseCode} onChange={(e) => changeWarehouse(e.target.value)}>
+            {visibleWarehouses.map((w) => <option key={w.code} value={w.code}>{warehouseLabel(w)}{w.active ? "" : " (inactivo)"}</option>)}
+          </select>
+        </label>)}
+      <span className="ubi-spacer" />
+      <Link href={`/dashboard/inventory/count?deposito=${encodeURIComponent(warehouseCode)}`} className="button-secondary">
+        <ClipboardCheck aria-hidden="true" />{counting ? "Retomar conteo" : "Contar inventario"}{counting ? <span className="stock-count-dot-inline" aria-hidden="true" /> : null}
+      </Link>
+      {canMove ? <button type="button" className="button-secondary" onClick={() => setMove({ palletId: "", locationId: "" })}>
+        <PackageSearch aria-hidden="true" />Ubicar o mover pallet
+      </button> : null}
+      <button type="button" className="button-primary" onClick={() => setAdding(true)}><Plus aria-hidden="true" />Agregar posiciones</button>
+    </div>
+
+    {warehouse && !warehouse.active ? <p className="ubi-inactive">Este depósito está inactivo: se ven sus posiciones, pero no se pueden agregar nuevas.</p> : null}
+
+    <div className="ubi-summary">
+      <p>{summary.capacity > 0 ? `${summary.used} de ${summary.capacity} lugares usados · ` : ""}{summary.positions} {summary.positions === 1 ? "posición" : "posiciones"} · {summary.pallets} {summary.pallets === 1 ? "pallet" : "pallets"}</p>
+      <div className="ubi-summary-tools">
+        <div className="ubi-search">
+          <Search aria-hidden="true" />
+          <input type="search" value={search} onChange={(e) => { setSearch(e.target.value); setScanError(null); }} placeholder="Posición, pallet o producto" aria-label="Buscar posición o pallet" />
+          {search ? <button type="button" onClick={() => setSearch("")} aria-label="Limpiar búsqueda"><X aria-hidden="true" /></button> : null}
+        </div>
+        <button type="button" className="button-secondary button-icon ubi-scan" disabled={resolving} aria-busy={resolving} onClick={() => { setScanError(null); setScanning(true); }}
+          aria-label="Escanear QR de un pallet o una posición" title="Escanear QR"><ScanLine aria-hidden="true" /></button>
+        <button type="button" className="ubi-toggle" role="switch" aria-checked={onlyFree} onClick={() => setOnlyFree((value) => !value)}>
+          <span className="ubi-toggle-track" aria-hidden="true"><i /></span>Solo con lugar libre
+        </button>
+      </div>
+    </div>
+    {hints.length > 0 || scanError ? <ul className="ubi-hints" aria-label="Pallets fuera de estas estanterías">
+      {scanError ? <li className="is-error" role="alert">{scanError}</li> : null}
+      {hints.slice(0, MAX_PALLET_HINTS).map((hint) => <li key={hint.pallet.id}>{hintText(hint)}</li>)}
+      {hints.length > MAX_PALLET_HINTS ? <li className="meta">y {hints.length - MAX_PALLET_HINTS} más: escribí el código completo.</li> : null}
+    </ul> : null}
+    <p role="status" className="sr-only">{filtering ? `${visible.length} ${visible.length === 1 ? "posición coincide" : "posiciones coinciden"}` : ""}</p>
+
+    <div className="ubi-layout">
+      <section className="panel ubi-card" aria-labelledby="ubi-card-title">
+        <div className="panel-head">
+          <h2 id="ubi-card-title" className="panel-title">{name}</h2>
+          <p className="meta">{layout.length >= 3
+            ? `Cada ${layout[0].label.toLocaleLowerCase("es-AR")} muestra sus estanterías de frente: una columna por ${layout[1].label.toLocaleLowerCase("es-AR")}, los niveles de arriba hacia abajo.`
+            : "Tocá una casilla para ver qué tiene."}</p>
+        </div>
+        <div className="ubi-card-body">
+          {aisles.length === 0
+            ? <EmptyState title={positions.length === 0 ? "Este depósito no tiene posiciones" : "No hay coincidencias"}
+              description={positions.length === 0 ? "Agregá la primera con «Agregar posiciones»." : hints.length ? "Lo que buscás no está en las estanterías de este depósito: mirá el aviso de arriba." : "Probá con otro código de posición o pallet, o quitá el filtro de lugar libre."}
+              action={filtering ? <button type="button" className="button-secondary button-sm" onClick={() => { setSearch(""); setOnlyFree(false); }}>Limpiar filtros</button> : undefined} />
+            : <ShelfBoard aisles={aisles} layout={layout} selectedId={selectedId} onSelect={setSelectedId} />}
+          {positions.length > 0 ? <ShelfLegend /> : null}
+        </div>
+        <div className="panel-foot meta">{summary.positions} {summary.positions === 1 ? "posición" : "posiciones"}{summary.capacity > 0 ? ` · capacidad total ${summary.capacity} pallets` : ""} · la capacidad es orientativa</div>
+      </section>
+      {!narrow ? <aside className="ubi-side" aria-label="Detalle de la posición">{detail ?? <NoPositionSelected />}</aside> : null}
+    </div>
+
+    <Modal open={narrow && Boolean(selected)} onClose={() => setSelectedId(null)} title="Detalle de la posición">{detail}</Modal>
+    <Modal open={Boolean(move)} onClose={() => setMove(null)} title="Ubicar o mover pallet" description="Escaneá el pallet y la posición donde lo dejaste, y confirmá.">
+      {move ? <PalletMoveForm locations={locations} pallets={pallets} warehouses={warehouses} layouts={layouts} locationIds={locationIds} counts={counts}
+        companyId={companyId} canMove={canMove} initialPalletId={move.palletId} initialLocationId={move.locationId} /> : null}
+    </Modal>
+    <AddLocationsDialog open={adding} onClose={() => setAdding(false)} warehouses={warehouses} layouts={layouts} warehouseCode={warehouseCode} canGenerate={canGenerate} />
+    {scanning && <QrScanner palletFormats title="Escanear QR" description="Apuntá la cámara a la etiqueta de un pallet o de una posición." disabled={resolving} onCancel={() => setScanning(false)} onScan={onScan} />}
     {editingCapacity && <CapacityEditor location={editingCapacity} count={counts.get(editingCapacity.id) ?? 0} onClose={() => setEditingCapacity(null)} />}
   </div>;
 }

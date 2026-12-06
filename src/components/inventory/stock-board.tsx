@@ -169,7 +169,7 @@ function WarehouseModal({ warehouse, pallets, actions, onClose }: {
 
         <div className="stock-modal-actions">
           {warehouse.code ? <>
-            <Link href={`/dashboard/locations?deposito=${code}#ubicaciones-disponibles`} className="button-secondary button-sm"><MapPin aria-hidden="true" />Ver mapa de ubicaciones</Link>
+            <Link href={`/dashboard/locations?deposito=${encodeURIComponent(code)}`} className="button-secondary button-sm"><MapPin aria-hidden="true" />Ver mapa de ubicaciones</Link>
             <Link href={`/dashboard/inventory/count?deposito=${code}`} className="button-secondary button-sm">
               <ClipboardCheck aria-hidden="true" />{warehouse.counting ? "Retomar conteo" : "Contar inventario"}
               {warehouse.counting ? <span className="stock-count-dot-inline" aria-hidden="true" /> : null}
