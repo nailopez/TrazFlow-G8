@@ -82,6 +82,31 @@ for (const width of [320, 390, 768, 1280]) {
   });
 }
 
+for (const width of [320, 390, 768, 1280]) {
+  test(`Inicio muestra el centro de control completo sin desbordar a ${width}px`, async ({ page, request }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 });
+    await login(page, "logistica@trazflow.test");
+    for (const name of ["Exactitud de despacho", "Ocupación por depósito", "Para revisar", "Atención requerida", "Cobertura de stock por distribuidora"]) {
+      await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+    }
+    await expect(page.getByRole("heading", { name: /^Calendario — / })).toBeVisible();
+    await expect(page.getByRole("img", { name: "Exactitud de despacho: 90 por ciento" })).toBeVisible();
+    await expect(page.getByText("9 de 10 entregas sin discrepancia")).toBeVisible();
+    await expect(page.getByText("1 orden despachada sin reportar al ERP.")).toBeVisible();
+    for (const name of [/^Alertas críticas:/, /^Mercadería inmovilizada:/, /^Órdenes en tránsito:/]) {
+      const kpi = page.getByRole("link", { name });
+      await expect(kpi).toBeVisible();
+      expect((await kpi.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await expect(page.getByLabel("Código QR del pallet")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Nueva orden" })).toBeVisible();
+    await fitsViewport(page);
+    await page.screenshot({ path: testInfo.outputPath(`inicio-${width}.png`), fullPage: true });
+    // El snapshot del día se guarda después de responder, sin bloquear la página.
+    await expect.poll(async () => (await (await request.get("http://127.0.0.1:54329/test/snapshots")).json()).snapshotsRecorded).toBeGreaterThan(0);
+  });
+}
+
 test("depósito valida por código y mantiene escaneo y confirmación al alcance del pulgar", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page, "deposito@trazflow.test");

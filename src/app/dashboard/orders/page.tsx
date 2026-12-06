@@ -99,15 +99,17 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       <section className="section-stack" aria-label="Listado de órdenes">
         {/* Un solo formulario GET: la búsqueda queda a la vista y el resto de los filtros se pliega. Funciona sin JS y
             los filtros quedan en la URL. */}
-        <form key={JSON.stringify(filters)} method="get" action="/dashboard/orders" className="list-toolbar" aria-label="Filtrar órdenes">
+        <form method="get" action="/dashboard/orders" className="list-toolbar" aria-label="Filtrar órdenes">
           <div className="list-toolbar-search">
             <Search aria-hidden="true" className="list-toolbar-search-icon" />
-            <input type="search" name="q" defaultValue={filters.q} placeholder="Buscá por código, distribuidora o código del ERP"
+            <input key={filters.q} type="search" name="q" defaultValue={filters.q} placeholder="Buscá por código, distribuidora o código del ERP"
               aria-label="Buscar por código, distribuidora o código del ERP" className="list-toolbar-input" />
             {/* Botón por defecto del formulario: Enter en la búsqueda envía, aunque el panel de filtros esté plegado. */}
             <button type="submit" tabIndex={-1} aria-hidden="true" className="sr-only">Buscar</button>
           </div>
           <FilterDisclosure activeCount={panelCount} defaultOpen={panelCount > 0}>
+            {/* El key reinicia los valores al cambiar los filtros (por ejemplo, al limpiar) sin cerrar el panel. */}
+            <div key={JSON.stringify(filters)} className="contents">
               <label className="form-label">Estado
                 <select name="status" defaultValue={filters.status} className="form-control mt-1.5">
                   <option value="">Todos los estados</option>
@@ -141,6 +143,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                 <button type="submit" className="button-primary">Aplicar filtros</button>
                 {filtered ? clearLink : null}
               </div>
+            </div>
           </FilterDisclosure>
         </form>
 

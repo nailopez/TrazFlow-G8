@@ -33,6 +33,13 @@ const palletContent = { item_id: 'item-demo', pallet_id: palletId, company_id: '
   batch_number: batch.batch_number, expiration_date: batch.expiration_date, product_id: product.id,
   product_name: product.name, product_sku: product.sku, unit_of_measure: product.unit_of_measure,
   quantity: pallet.quantity, lot_source_system: batch.source_system };
+let snapshotsRecorded = 0;
+// Últimos N días operativos de Argentina (aaaa-mm-dd), del más viejo a hoy.
+const lastDays = count => {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
+  return Array.from({ length: count }, (_, index) =>
+    new Date(Date.parse(`${today}T00:00:00Z`) - (count - 1 - index) * 86_400_000).toISOString().slice(0, 10));
+};
 const part = value => Buffer.from(JSON.stringify(value)).toString('base64url');
 const token = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: driverId, aud: 'authenticated', role: 'authenticated', aal: 'aal1', exp: 4102444800 })}.fixture`;
 createServer(async (req, res) => {
@@ -50,7 +57,7 @@ createServer(async (req, res) => {
   if (url.pathname === '/test/mixed') { mixed = true; return send({ ok: true }); }
   if (url.pathname === '/test/usage') { planUsage = body.usage ?? planUsage; usageUnavailable = Boolean(body.unavailable); return send({ok: true}); }
   if (url.pathname === '/rest/v1/rpc/get_company_plan_usage') return usageUnavailable ? send({message: 'unavailable'}, 500) : send([planUsage]);
-  if (url.pathname === '/test/reset') { planUsage = { operators: 0, pallets: 0, month_start: '2026-10-01', pallets_complete: true }; usageUnavailable = false; delivered = false; confirmations = 0; validated = false; activeRole = 'driver_operator'; companyPlanCode = null; plansUnavailable = false; catalogPlans = subscriptionPlans; planMutations = 0; companyPlanUnavailable = false; catalogUnavailable = false; return send({ ok: true }); }
+  if (url.pathname === '/test/reset') { snapshotsRecorded = 0; planUsage = { operators: 0, pallets: 0, month_start: '2026-10-01', pallets_complete: true }; usageUnavailable = false; delivered = false; confirmations = 0; validated = false; activeRole = 'driver_operator'; companyPlanCode = null; plansUnavailable = false; catalogPlans = subscriptionPlans; planMutations = 0; companyPlanUnavailable = false; catalogUnavailable = false; return send({ ok: true }); }
   if (url.pathname === '/test/plan') { companyPlanCode = body.code ?? null; plansUnavailable = Boolean(body.unavailable); catalogPlans = body.plans ?? subscriptionPlans; companyPlanUnavailable = Boolean(body.companyPlanUnavailable); catalogUnavailable = Boolean(body.catalogUnavailable); return send({ ok: true }); }
   if (url.pathname === '/test/state') return send({ delivered, confirmations });
   if (url.pathname === '/test/plan-state') return send({ companyPlanCode, planMutations });
@@ -116,6 +123,14 @@ createServer(async (req, res) => {
   if (url.pathname === '/rest/v1/rpc/erp_company_provider') return send(palletsScenario ? null : 'mock');
   if (url.pathname === '/rest/v1/rpc/erp_outbox_driver_claim') return send([]);
   if (url.pathname === '/rest/v1/rpc/erp_integration_summary') return send([{ pending_count: 1, unreported_count: 1 }]);
+  // Inicio (Centro de control): series, exactitud, snapshots y ubicaciones con capacidad.
+  if (url.pathname === '/rest/v1/rpc/dashboard_in_transit_series') return send(lastDays(Number(body.p_days ?? 30)).map((day, index) => ({ day, in_transit: index % 4 })));
+  if (url.pathname === '/rest/v1/rpc/dashboard_dispatch_accuracy') return send([{ clean: 9, total: 10 }]);
+  if (url.pathname === '/rest/v1/rpc/record_dashboard_snapshot') { snapshotsRecorded++; return send(null); }
+  if (url.pathname === '/rest/v1/dashboard_daily_snapshots') return send(lastDays(10).map((day, index) => ({ day, critical_alerts: index % 3, stale_pallets: index % 2 })));
+  if (url.pathname === '/rest/v1/warehouse_locations') return send([{ id: 'location-demo', warehouse_code: 'CENTRAL', capacity: 20 }]);
+  if (url.pathname === '/rest/v1/rpc/get_pending_access_requests') return send([]);
+  if (url.pathname === '/test/snapshots') return send({ snapshotsRecorded });
   if (url.pathname === '/rest/v1/rpc/erp_dispatched_unreported') return send([{ order_id: orderId, order_external_id: 'ERP-ORDEN-DEMO-001', order_status: 'confirmed', confirmed_at: '2026-10-25T12:00:00Z', distributor_name: 'Destinatario Demo', event_id: '40000000-0000-4000-8000-000000000001', event_status: 'failed', attempts: 1, last_error_code: 'timeout', next_attempt_at: null, total_count: 1 }]);
   if (url.pathname === '/rest/v1/rpc/erp_integration_activity') return send([{ kind: 'dispatch_confirmed', id: '40000000-0000-4000-8000-000000000001', status: 'failed', occurred_at: '2026-10-25T12:00:00Z', finished_at: null, attempts: 1, next_attempt_at: null, error_code: 'timeout', error_message: 'El ERP no respondió a tiempo. El reporte queda pendiente para el siguiente intento.', error_count: 1, order_id: orderId, order_external_id: 'ERP-ORDEN-DEMO-001', pallet_count: 1, erp_reference: null, provider: 'mock', total_count: 1 }]);
   if (url.pathname === '/rest/v1/rpc/erp_outbox_claim') return send([]);
