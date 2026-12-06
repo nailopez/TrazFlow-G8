@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { PlanChangeForm } from "@/components/account/plan-change-form";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { CurrentCompanyPlan, PlanEquipment } from "@/components/account/plan-comparison";
 import { Badge, EmptyState, InlineAlert, PageHeader } from "@/components/ui/design-system";
 import { hasRole, requireUserProfile } from "@/lib/auth/session";
@@ -38,7 +39,7 @@ export default async function PlanReviewPage({ searchParams }: {
 
   return <div className={`app-page ${styles.page}`}>
     <PageHeader title="Resumen del plan" description="Revisá tu selección antes de confirmar el cambio interno de plan."
-      action={<Link href={comparisonHref} prefetch={false} className="button-secondary">Volver a comparar planes</Link>} />
+      action={<Link href={comparisonHref} prefetch={false} className="button-secondary"><ArrowLeft aria-hidden="true" />Volver a comparar planes</Link>} />
     {!current.available ? <InlineAlert variant="warning">No pudimos consultar el plan actual de tu empresa. Volvé a la comparación para reintentar antes de revisar tu elección.</InlineAlert>
       : !catalog.available ? <InlineAlert variant="warning">No pudimos cargar el catálogo de planes. Volvé a la comparación para reintentar.</InlineAlert>
       : !selected ? <div className="surface"><EmptyState title="Selección no disponible"
@@ -49,7 +50,7 @@ export default async function PlanReviewPage({ searchParams }: {
         <section className="surface section-stack p-5 sm:p-6" aria-labelledby="selected-plan-title">
           <div>
             <Badge tone="info">Selección provisional</Badge>
-            <h2 id="selected-plan-title" className="mt-3 text-2xl font-bold text-[var(--ink)]">{selected.name}</h2>
+            <h2 id="selected-plan-title" className="plan-name plan-name-lg mt-3">{selected.name}</h2>
             <p className="plan-price mt-4">{formatPlanPrice(selected.monthlyPriceCents, selected.currency)}{selected.monthlyPriceCents !== null ? <span className="plan-period"> / mes</span> : null}</p>
             <p className="mt-2 text-sm text-[var(--ink-2)]">Moneda: {selected.currency}</p>
           </div>
@@ -60,7 +61,7 @@ export default async function PlanReviewPage({ searchParams }: {
           <p className="text-sm text-[var(--ink-2)]">{current.plan ? `Plan actual de tu empresa: ${current.plan.name}.` : "Tu empresa no tiene un plan asignado."}</p>
         </section>
         {usage.available ? <PlanLimitNotice plan={selected} usage={usage.usage} context={isLowerPlan(catalog.plans, current.plan?.code ?? null, selected.code) ? "lower" : "selected"} /> : null}
-        {selected.preliminary ? <p className="text-xs leading-relaxed text-[var(--ink-3)]"><span className="font-medium">Propuesta comercial preliminar</span>. Los precios y límites publicados están pendientes de validación comercial.</p> : null}
+        {selected.preliminary ? <p className="meta leading-relaxed"><span className="font-medium">Propuesta comercial preliminar</span>. Los precios y límites publicados están pendientes de validación comercial.</p> : null}
         <section className="surface section-stack p-5 sm:p-6" aria-label="Confirmar cambio de plan">
           <p className="text-sm text-[var(--ink-2)]">El cambio actualiza inmediatamente la asignación interna de la empresa. No representa una contratación formal ni genera cobros. Conserva los datos y el consumo acumulado.</p>
           {!current.plan ? <InlineAlert variant="info">Tu empresa no tiene un plan asignado. La asignación inicial requiere gestión administrativa.</InlineAlert>

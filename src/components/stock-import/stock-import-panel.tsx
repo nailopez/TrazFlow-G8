@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Download } from "lucide-react";
 
 import { EmptyState, InlineAlert, SectionHeader, TableShell } from "@/components/ui/design-system";
 import { confirmStockImport, previewStockImport } from "@/lib/stock-import/actions";
@@ -18,7 +19,7 @@ function RowErrors({ errors }: { errors: ImportRowError[] }) {
         </tr></thead>
         <tbody role="rowgroup">
           {errors.map(error => <tr role="row" key={error.row}>
-            <td role="cell" data-label="Fila" className="mobile-primary">{error.row}</td>
+            <td role="cell" data-label="Fila" className="mobile-primary num">{error.row}</td>
             <td role="cell" data-label="Motivo" className="mobile-wide">{error.messages.join(" ")}</td>
           </tr>)}
         </tbody>
@@ -70,8 +71,8 @@ export function StockImportPanel() {
   return <div className="section-stack">
     <section className="surface section-stack p-5 sm:p-6" aria-labelledby="import-file-title">
       <SectionHeader id="import-file-title" title="Archivo" description={`Columnas: ${IMPORT_COLUMNS.map(column => column.header).join(", ")}. Hasta 5.000 filas, en .xlsx o .csv.`}
-        action={<a href="/dashboard/inventory/import/template" download className="button-secondary">Descargar plantilla</a>} />
-      <label className="block text-sm font-medium text-[var(--ink-2)]">Planilla
+        action={<a href="/dashboard/inventory/import/template" download className="button-secondary"><Download aria-hidden="true" />Descargar plantilla</a>} />
+      <label className="form-label">Planilla
         <input type="file" accept=".xlsx,.csv" disabled={pending} className="form-control mt-2"
           onChange={event => choose(event.target.files?.[0] ?? null)} />
       </label>
@@ -90,10 +91,10 @@ export function StockImportPanel() {
     {preview && !result ? <>
       <section className="surface section-stack p-5 sm:p-6" aria-labelledby="import-preview-title">
         <SectionHeader id="import-preview-title" title="Vista previa" description={preview.fileName} />
-        <dl className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
-          <div><dt className="text-[var(--ink-3)]">Filas leídas</dt><dd className="mt-1 text-xl font-bold">{preview.total}</dd></div>
-          <div><dt className="text-[var(--ink-3)]">Entran</dt><dd className="mt-1 text-xl font-bold">{preview.validCount}</dd></div>
-          <div><dt className="text-[var(--ink-3)]">Con errores</dt><dd className="mt-1 text-xl font-bold">{preview.errors.length}</dd></div>
+        <dl className="import-stats">
+          <div><dt className="label">Filas leídas</dt><dd className="value">{preview.total}</dd></div>
+          <div><dt className="label">Entran</dt><dd className="value" data-tone="success">{preview.validCount}</dd></div>
+          <div><dt className="label">Con errores</dt><dd className="value" data-tone={preview.errors.length ? "critical" : undefined}>{preview.errors.length}</dd></div>
         </dl>
         {preview.sample.length ? <TableShell label="Primeras filas que entran" mobileLayout="rows">
           <table role="table" aria-label="Primeras filas que entran" className="data-table min-w-[720px]">
@@ -102,13 +103,13 @@ export function StockImportPanel() {
             </tr></thead>
             <tbody role="rowgroup">
               {preview.sample.map(row => <tr role="row" key={row.row}>
-                <td role="cell" data-label="Fila">{row.row}</td>
+                <td role="cell" data-label="Fila" className="num">{row.row}</td>
                 <td role="cell" data-label="Producto" className="mobile-primary">{row.product}</td>
-                <td role="cell" data-label="SKU">{row.sku}</td>
+                <td role="cell" data-label="SKU" className="code">{row.sku}</td>
                 <td role="cell" data-label="Lote">{row.lot}</td>
                 <td role="cell" data-label="Vencimiento">{row.expiration}</td>
                 <td role="cell" data-label="Depósito">{row.warehouse}</td>
-                <td role="cell" data-label="Cantidad">{row.quantity} {row.unit}</td>
+                <td role="cell" data-label="Cantidad" className="num">{row.quantity} {row.unit}</td>
               </tr>)}
             </tbody>
           </table>

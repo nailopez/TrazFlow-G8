@@ -1,3 +1,4 @@
+import { Download } from "lucide-react";
 import { Badge, EmptyState, InlineAlert, TableShell } from "@/components/ui/design-system";
 import { formatPaymentDate, hasInvoice, PAYMENT_STATUS, type CompanyPayment } from "@/lib/plans/payments";
 import { formatPlanPrice } from "@/lib/plans/types";
@@ -12,7 +13,7 @@ export function PaymentsTable({ available, payments }: { available: boolean; pay
           <th role="columnheader" scope="col">Fecha</th>
           <th role="columnheader" scope="col">Período</th>
           <th role="columnheader" scope="col">Plan</th>
-          <th role="columnheader" scope="col" className="text-right">Monto</th>
+          <th role="columnheader" scope="col" className="num text-right">Monto</th>
           <th role="columnheader" scope="col">Estado</th>
           <th role="columnheader" scope="col">Factura</th>
         </tr>
@@ -21,15 +22,15 @@ export function PaymentsTable({ available, payments }: { available: boolean; pay
         {payments.map(payment => {
           const status = PAYMENT_STATUS[payment.status];
           return <tr role="row" key={payment.id}>
-            <td role="cell" data-label="Fecha" className="mobile-primary">{formatPaymentDate(payment.paymentDate)}</td>
+            <td role="cell" data-label="Fecha" className="mobile-primary num">{formatPaymentDate(payment.paymentDate)}</td>
             <td role="cell" data-label="Período">{formatPaymentDate(payment.periodStart)} al {formatPaymentDate(payment.periodEnd)}</td>
             <td role="cell" data-label="Plan">{payment.planName}</td>
-            <td role="cell" data-label="Monto" className="text-right font-semibold">{formatPlanPrice(payment.amountCents, payment.currency)}</td>
+            <td role="cell" data-label="Monto" className="num body-strong text-right">{formatPlanPrice(payment.amountCents, payment.currency)}</td>
             <td role="cell" data-label="Estado"><Badge tone={status.tone}>{status.label}</Badge></td>
             <td role="cell" data-label="Factura" className="mobile-actions">
               {hasInvoice(payment)
-                ? <a href={`/dashboard/account/payments/${payment.id}/invoice`} download className="underline" aria-label={`Descargar factura ${payment.invoiceNumber}`}>Descargar</a>
-                : <span className="text-[var(--ink-3)]">No disponible</span>}
+                ? <a href={`/dashboard/account/payments/${payment.id}/invoice`} download className="table-action gap-1.5" aria-label={`Descargar factura ${payment.invoiceNumber}`}><Download aria-hidden="true" className="size-4" />Descargar</a>
+                : <span className="meta">No disponible</span>}
             </td>
           </tr>;
         })}

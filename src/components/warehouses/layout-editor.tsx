@@ -25,10 +25,10 @@ export function LayoutEditor({ code, layout, locationCount }: { code: string; la
     });
   }
   return <div className="space-y-3">
-    <p className="text-sm">Distribución: {layout.map((item) => item.label).join(" → ")}</p>
+    <p className="text-sm text-[var(--ink-2)]">Distribución: <span className="body-strong">{layout.map((item) => item.label).join(" → ")}</span></p>
     <button type="button" className="button-secondary" disabled={pending} onClick={() => { setOpen(!open); setLabels(layout.map((item) => item.label)); setState(initial); }}>{open ? "Cerrar distribución" : "Configurar distribución"}</button>
     {open && <form onSubmit={submit} className="space-y-3" aria-busy={pending}>
-      {locked && <p className="text-sm">Este depósito tiene ubicaciones: podés cambiar los nombres, pero no la cantidad de niveles.</p>}
+      {locked && <p className="meta">Este depósito tiene ubicaciones: podés cambiar los nombres, pero no la cantidad de niveles.</p>}
       <div className="flex flex-wrap gap-2">
         <button type="button" className="button-secondary" disabled={pending || !canUseLayoutPreset(locationCount, layout.length, DEFAULT_LAYOUT.length)} onClick={() => preset(DEFAULT_LAYOUT)}>Estanterías</button>
         <button type="button" className="button-secondary" disabled={pending || !canUseLayoutPreset(locationCount, layout.length, FLOOR_LAYOUT.length)} onClick={() => preset(FLOOR_LAYOUT)}>Almacenamiento en piso</button>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Factor } from "@supabase/supabase-js";
+import { KeyRound, ShieldCheck, ShieldOff } from "lucide-react";
 import { InlineAlert, SectionHeader } from "@/components/ui/design-system";
 import { createClient } from "@/lib/supabase/client";
 import { readAuthState } from "@/lib/auth/mfa";
@@ -95,22 +96,22 @@ export function SecurityPanel() {
 
   return <section className="surface space-y-5 p-5 sm:p-6" aria-busy={loading || busy}>
     <SectionHeader title="Aplicación autenticadora" description="Agregá una verificación adicional a tu contraseña." />
-    {loading ? <p>Cargando seguridad…</p> : <>
+    {loading ? <p className="meta" role="status">Cargando seguridad…</p> : <>
       {notice && <InlineAlert variant="success">{notice}</InlineAlert>}
       {error && <InlineAlert variant="danger">{error}</InlineAlert>}
       {!setup && !selected && <>
-        {verified.length ? <><p>La verificación está activada.</p><ul className="space-y-2">{verified.map((f, i) => <li className="flex flex-wrap items-center justify-between gap-3" key={f.id}><span>{f.friendly_name || `Autenticador ${i + 1}`}</span><button type="button" className="button-secondary" disabled={busy} onClick={() => { setSelected(f.id); setCode(""); setError(null); }}>Desactivar</button></li>)}</ul></> : <><p>La verificación en dos pasos no está activada.</p>{pendingFactors.length > 0 && <p className="text-sm text-[var(--ink-2)]">Hay una configuración pendiente. Al comenzar de nuevo se eliminará.</p>}<button type="button" className="button-primary" disabled={busy || factors.some(f => f.status === "verified")} onClick={start}>Activar verificación</button></>}
+        {verified.length ? <><p className="security-state security-state-on"><ShieldCheck aria-hidden="true" />La verificación está activada.</p><ul className="security-factors">{verified.map((f, i) => <li className="security-factor" key={f.id}><span className="security-factor-name"><KeyRound aria-hidden="true" />{f.friendly_name || `Autenticador ${i + 1}`}</span><button type="button" className="button-secondary" disabled={busy} onClick={() => { setSelected(f.id); setCode(""); setError(null); }}>Desactivar</button></li>)}</ul></> : <><p className="security-state"><ShieldOff aria-hidden="true" />La verificación en dos pasos no está activada.</p>{pendingFactors.length > 0 && <p className="meta">Hay una configuración pendiente. Al comenzar de nuevo se eliminará.</p>}<button type="button" className="button-primary" disabled={busy || factors.some(f => f.status === "verified")} onClick={start}>Activar verificación</button></>}
       </>}
-      {setup && <div className="space-y-4"><p>Escaneá este código con tu aplicación o ingresá la clave manualmente.</p>
+      {setup && <div className="space-y-4"><p className="text-sm text-[var(--ink-2)]">Escaneá este código con tu aplicación o ingresá la clave manualmente.</p>
         {/* El QR es un data URL sensible y no debe enviarse a un optimizador de imágenes. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={setup.qr} alt="Código QR para configurar el autenticador" width={220} height={220} />
-        <p className="break-all text-sm">Clave: <code>{setup.secret}</code></p><CodeInput code={code} setCode={setCode} disabled={busy} /><div className="flex flex-wrap gap-3"><button className="button-primary" disabled={busy || code.length !== 6} onClick={enable}>Confirmar activación</button><button className="button-secondary" disabled={busy} onClick={cancel}>Cancelar</button></div></div>}
-      {selected && <div className="space-y-4"><p>Para desactivar este método, ingresá un código actual de tu aplicación.</p><CodeInput code={code} setCode={setCode} disabled={busy} /><div className="flex flex-wrap gap-3"><button className="button-primary" disabled={busy || code.length !== 6} onClick={disable}>Confirmar desactivación</button><button className="button-secondary" disabled={busy} onClick={() => { setSelected(""); setCode(""); }}>Cancelar</button></div></div>}
+        <img src={setup.qr} alt="Código QR para configurar el autenticador" width={220} height={220} className="security-qr" />
+        <p className="break-all text-sm text-[var(--ink-2)]">Clave: <code className="code">{setup.secret}</code></p><CodeInput code={code} setCode={setCode} disabled={busy} /><div className="flex flex-wrap gap-3"><button className="button-primary" disabled={busy || code.length !== 6} onClick={enable}>Confirmar activación</button><button className="button-secondary" disabled={busy} onClick={cancel}>Cancelar</button></div></div>}
+      {selected && <div className="space-y-4"><p className="text-sm text-[var(--ink-2)]">Para desactivar este método, ingresá un código actual de tu aplicación.</p><CodeInput code={code} setCode={setCode} disabled={busy} /><div className="flex flex-wrap gap-3"><button className="button-primary" disabled={busy || code.length !== 6} onClick={disable}>Confirmar desactivación</button><button className="button-secondary" disabled={busy} onClick={() => { setSelected(""); setCode(""); }}>Cancelar</button></div></div>}
     </>}
   </section>;
 }
 
 function CodeInput({ code, setCode, disabled }: { code: string; setCode: (value: string) => void; disabled: boolean }) {
-  return <div><label htmlFor="security-code" className="text-sm font-semibold">Código de seis dígitos</label><input id="security-code" className="form-control mt-1" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" maxLength={6} disabled={disabled} /></div>;
+  return <div><label htmlFor="security-code" className="form-label">Código de seis dígitos</label><input id="security-code" className="form-control code mt-2 max-w-48 tracking-[0.2em]" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" maxLength={6} disabled={disabled} /></div>;
 }

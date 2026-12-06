@@ -1,3 +1,4 @@
+import { TriangleAlert } from "lucide-react";
 import { InlineAlert } from "@/components/ui/design-system";
 import { exceededPlanLimits, type PlanUsageResult, type PlanUsage } from "@/lib/plans/usage";
 import type { SubscriptionPlan } from "@/lib/plans/types";
@@ -7,19 +8,19 @@ export function UsageSummary({ result }: { result: PlanUsageResult }) {
   const { usage } = result;
   return <div className="space-y-4 text-sm">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="font-semibold text-[var(--ink)]">Consumo actual</h3>
-      <span className="text-xs text-[var(--ink-3)]">{usage.monthStart.slice(0, 7)} · Argentina</span>
+      <h3 className="panel-title">Consumo actual</h3>
+      <span className="meta">{usage.monthStart.slice(0, 7)} · Argentina</span>
     </div>
     <dl className="grid grid-cols-2 gap-4">
       <div>
-        <dt className="text-xs text-[var(--ink-3)]">Operadores activos</dt>
-        <dd className="mt-1 text-2xl font-semibold tracking-tight text-[var(--ink)]">{usage.operators.toLocaleString("es-AR")}</dd>
-        <dd className="mt-1 text-xs text-[var(--ink-3)]">Depósito y chofer</dd>
+        <dt className="label">Operadores activos</dt>
+        <dd className="value plan-usage-value">{usage.operators.toLocaleString("es-AR")}</dd>
+        <dd className="meta mt-1">Depósito y chofer</dd>
       </div>
       <div>
-        <dt className="text-xs text-[var(--ink-3)]">Pallets del mes</dt>
-        <dd className="mt-1 text-2xl font-semibold tracking-tight text-[var(--ink)]">{!usage.palletsComplete ? <span className="mr-1 text-xs font-normal tracking-normal text-[var(--ink-3)]">al menos</span> : null}{usage.pallets.toLocaleString("es-AR")}</dd>
-        <dd className="mt-1 text-xs text-[var(--ink-3)]">Incluye eliminados desde el inicio del registro</dd>
+        <dt className="label">Pallets del mes</dt>
+        <dd className="value plan-usage-value">{!usage.palletsComplete ? <span className="mr-1 font-[family-name:var(--font-ui)] text-xs font-normal tracking-normal text-[var(--ink-3)]">al menos</span> : null}{usage.pallets.toLocaleString("es-AR")}</dd>
+        <dd className="meta mt-1">Incluye eliminados desde el inicio del registro</dd>
       </div>
     </dl>
     {!usage.palletsComplete ? <InlineAlert variant="warning" announce={false}>
@@ -37,9 +38,7 @@ export function PlanLimitNotice({ plan, usage, context }: {
   const label = context === "assigned" ? "plan asignado" : context === "lower" ? "plan inferior seleccionado" : "plan seleccionado provisionalmente";
   return <InlineAlert variant="danger">
     <div className="flex items-start gap-3">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="mt-0.5 size-5 shrink-0">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4m0 4h.01M10.3 3.9 2.6 17.2A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z" />
-      </svg>
+      <TriangleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
       <div className="min-w-0 space-y-2">
         <p className="font-semibold">Tu uso supera los límites del {label}: {plan.name}.</p>
         <ul className="list-disc space-y-1 pl-4">{limits.map((limit) => <li key={limit}>{limit}</li>)}</ul>
