@@ -14,13 +14,18 @@ import type { Pallet } from "@/lib/types";
 type Warehouse = { code: string; name: string; active: boolean };
 type Observation = { pallet: Pallet; kind: "matched" | "different" };
 
-export function InventoryCountPanel({ warehouses, locations }: { warehouses: Warehouse[]; locations: WarehouseLocation[] }) {
+export function InventoryCountPanel({ warehouses, locations, initialWarehouse = "" }: {
+  warehouses: Warehouse[]; locations: WarehouseLocation[];
+  /** Depósito elegido desde Stock ("Contar inventario" / "Retomar conteo"). Si tiene un conteo abierto, se retoma. */
+  initialWarehouse?: string;
+}) {
   const [sessions, setSessions] = useState<InventorySession[]>([]);
   const [session, setSession] = useState<InventorySession | null>(null);
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [listError, setListError] = useState(false);
   const [sessionsLoading, setSessionsLoading] = useState(true);
-  const [warehouse, setWarehouse] = useState("");
+  const [warehouse, setWarehouse] = useState(warehouses.some(w => w.code === initialWarehouse) ? initialWarehouse : "");
+  const resumed = useRef(false);
   const [location, setLocation] = useState("");
   const [expected, setExpected] = useState<Pallet[] | null>(null);
   const [startedAt, setStartedAt] = useState("");
@@ -58,6 +63,12 @@ export function InventoryCountPanel({ warehouses, locations }: { warehouses: War
     setReview(null);
     return result;
   }
+  useEffect(() => {
+    if (resumed.current || sessionsLoading || !initialWarehouse) return;
+    resumed.current = true;
+    const open = sessions.find(item => item.warehouse_code === initialWarehouse && !item.closed_at);
+    if (open) { const timer = setTimeout(() => { void selectSession(open.id); }, 0); return () => clearTimeout(timer); }
+  });
   async function selectSession(id: string) {
     if (locked.current) return;
     locked.current = true; setBusy(true); setMessage(null);

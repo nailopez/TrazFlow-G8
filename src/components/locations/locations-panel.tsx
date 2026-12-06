@@ -27,8 +27,10 @@ const initial: LocationActionState = { error: null, success: null };
 function Result({ state }: { state: LocationActionState }) {
   return <>{state.error && <InlineAlert variant="danger">{state.error}</InlineAlert>}{state.success && <InlineAlert variant="success">{state.success}</InlineAlert>}</>;
 }
-export function LocationsPanel({ locations, pallets, warehouses = [], layouts = {}, locationIds, companyId, canMove, canGenerate = false, initialPalletId = "" }: {
+export function LocationsPanel({ locations, pallets, warehouses = [], layouts = {}, locationIds, companyId, canMove, canGenerate = false, initialPalletId = "", initialWarehouse = "" }: {
   locations: WarehouseLocation[]; pallets: Pallet[]; warehouses?: Warehouse[]; layouts?: Record<string, WarehouseLayout>; locationIds: Record<string, string | null>; companyId: string; canMove: boolean; canGenerate?: boolean; initialPalletId?: string;
+  /** Depósito con el que arranca filtrado el catálogo (viene de Stock: "Ver mapa de ubicaciones"). */
+  initialWarehouse?: string;
 }) {
   const router = useRouter();
   const created = useLocationFeedback();
@@ -42,6 +44,7 @@ export function LocationsPanel({ locations, pallets, warehouses = [], layouts = 
   const [scanError, setScanError] = useState<string | null>(null);
   const [scanVersion, setScanVersion] = useState(0);
   const [filter, setFilter] = useState("");
+  const [catalogWarehouse, setCatalogWarehouse] = useState(warehouses.some((w) => w.code === initialWarehouse) ? initialWarehouse : "");
   const [creationWarehouse, setCreationWarehouse] = useState("");
   const [editingCapacity, setEditingCapacity] = useState<WarehouseLocation | null>(null);
   const counts = useMemo(() => occupancyCounts(pallets), [pallets]);
@@ -166,9 +169,9 @@ export function LocationsPanel({ locations, pallets, warehouses = [], layouts = 
     </section>
     <section id="ubicaciones-disponibles" className="scroll-mt-40 space-y-4 lg:scroll-mt-24">
       <SectionHeader title="Ubicaciones disponibles" description="La capacidad es orientativa y no bloquea los movimientos." />
-      <label className="form-label">Buscar por código<input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} className="form-control mt-2" /></label>
+      <div className="grid gap-3 sm:grid-cols-2">{warehouses.length > 1 && <label className="form-label">Depósito<select value={catalogWarehouse} onChange={(e) => setCatalogWarehouse(e.target.value)} className="form-control mt-2"><option value="">Todos los depósitos</option>{warehouses.map((w) => <option key={w.code} value={w.code}>{warehouseLabel(w)}</option>)}</select></label>}<label className="form-label">Buscar por código<input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} className="form-control mt-2" /></label></div>
       <TableShell label="Catálogo de ubicaciones"><table className="data-table"><thead><tr><th>Depósito / Código</th><th>Coordenadas</th><th>Ocupación</th><th>Etiqueta</th>{canGenerate && <th>Capacidad</th>}</tr></thead><tbody>
-        {locations.filter((l) => l.code.includes(filter.trim().toUpperCase())).map((l) => { const count = counts.get(l.id) ?? 0; const state = occupancy(count, l.capacity); return <tr key={l.id}><td className="font-mono">{l.warehouse_code} / {l.code}</td><td>{locationDescription(l)}</td><td><div>{count}{l.capacity === null ? " pallets" : ` / ${l.capacity} pallets · ${Number(state.percent?.toFixed(1))}%`}</div><div className="text-sm">{state.label}</div>{state.percent !== null && <div className="mt-1 h-2 w-28 overflow-hidden rounded bg-[var(--sunken-strong)]" role="progressbar" aria-label={`Ocupación de ${l.code}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(state.percent, 100)} aria-valuetext={`${Number(state.percent.toFixed(1))}%`}><div className={`h-full ${state.color}`} style={{ width: `${Math.min(state.percent, 100)}%` }} /></div>}</td><td><LocationQr location={l} layout={layouts[l.warehouse_code] ?? DEFAULT_LAYOUT} /></td>{canGenerate && <td><button type="button" className="table-action" onClick={() => setEditingCapacity(l)}>Editar capacidad</button></td>}</tr>; })}
+        {locations.filter((l) => (!catalogWarehouse || l.warehouse_code === catalogWarehouse) && l.code.includes(filter.trim().toUpperCase())).map((l) => { const count = counts.get(l.id) ?? 0; const state = occupancy(count, l.capacity); return <tr key={l.id}><td className="font-mono">{l.warehouse_code} / {l.code}</td><td>{locationDescription(l)}</td><td><div>{count}{l.capacity === null ? " pallets" : ` / ${l.capacity} pallets · ${Number(state.percent?.toFixed(1))}%`}</div><div className="text-sm">{state.label}</div>{state.percent !== null && <div className="mt-1 h-2 w-28 overflow-hidden rounded bg-[var(--sunken-strong)]" role="progressbar" aria-label={`Ocupación de ${l.code}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(state.percent, 100)} aria-valuetext={`${Number(state.percent.toFixed(1))}%`}><div className={`h-full ${state.color}`} style={{ width: `${Math.min(state.percent, 100)}%` }} /></div>}</td><td><LocationQr location={l} layout={layouts[l.warehouse_code] ?? DEFAULT_LAYOUT} /></td>{canGenerate && <td><button type="button" className="table-action" onClick={() => setEditingCapacity(l)}>Editar capacidad</button></td>}</tr>; })}
       </tbody></table></TableShell>
       {locations.length === 0 && <p className="text-sm text-[var(--ink-3)]">Todavía no hay ubicaciones. Creá la primera para comenzar.</p>}
     </section>

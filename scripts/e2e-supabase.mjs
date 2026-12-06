@@ -129,6 +129,8 @@ createServer(async (req, res) => {
   if (url.pathname === '/rest/v1/rpc/record_dashboard_snapshot') { snapshotsRecorded++; return send(null); }
   if (url.pathname === '/rest/v1/dashboard_daily_snapshots') return send(lastDays(10).map((day, index) => ({ day, critical_alerts: index % 3, stale_pallets: index % 2 })));
   if (url.pathname === '/rest/v1/warehouse_locations') return send([{ id: 'location-demo', warehouse_code: 'CENTRAL', capacity: 20 }]);
+  // Stock: el depósito central tiene un conteo de inventario abierto.
+  if (url.pathname === '/rest/v1/inventory_count_sessions') return send([{ warehouse_code: 'CENTRAL' }]);
   if (url.pathname === '/rest/v1/rpc/get_pending_access_requests') return send([]);
   // Planificación de viajes: vehículo del chofer demo y asignación de choferes.
   if (url.pathname === '/rest/v1/driver_vehicles') return send([{ driver_id: driverId, name: 'Camión Demo', capacity_pallets: 4 }]);

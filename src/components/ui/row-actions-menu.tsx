@@ -97,8 +97,12 @@ export function RowActionsMenu({ label, actions, triggerText, triggerIcon }: {
     if (returnFocus) triggerRef.current?.focus();
   }
 
+  // Dentro de un <dialog> modal, el resto de la página queda inerte: el menú se dibuja dentro de ese diálogo.
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
+
   function openMenu(focus: number) {
     setInitialFocus(focus);
+    setPortalTarget(triggerRef.current?.closest("dialog") ?? null);
     setOpen(true);
   }
 
@@ -232,7 +236,7 @@ export function RowActionsMenu({ label, actions, triggerText, triggerIcon }: {
           <MoreHorizontal aria-hidden="true" />
         </>}
       </button>
-      {menu && typeof document !== "undefined" ? createPortal(menu, document.body) : null}
+      {menu && typeof document !== "undefined" ? createPortal(menu, portalTarget ?? document.body) : null}
     </>
   );
 }

@@ -13,12 +13,14 @@ type ModalProps = {
   busy?: boolean;
   dismissOnBackdrop?: boolean;
   dismissOnEscape?: boolean;
+  /** Más ancho (hasta 880 px), para listados como el detalle de un depósito. */
+  wide?: boolean;
 };
 
 /** Native modal semantics provide focus containment and make the background inert. */
 export function Modal({
   open, onClose, title, description, children, actions, busy = false,
-  dismissOnBackdrop = true, dismissOnEscape = true,
+  dismissOnBackdrop = true, dismissOnEscape = true, wide = false,
 }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -59,7 +61,7 @@ export function Modal({
         const bounds = event.currentTarget.getBoundingClientRect();
         if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) onClose();
       }}
-      className="app-modal fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[min(640px,calc(100vw-2rem))] max-w-none overflow-y-auto overscroll-contain rounded-[var(--radius-panel)] border border-[var(--line)] bg-[var(--surface)] p-0 text-left text-[var(--ink)] shadow-[var(--shadow-pop)] backdrop:bg-[rgb(23_19_15/0.4)]"
+      className={`app-modal fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] ${wide ? "w-[min(880px,calc(100vw-2rem))]" : "w-[min(640px,calc(100vw-2rem))]"} max-w-none overflow-y-auto overscroll-contain rounded-[var(--radius-panel)] border border-[var(--line)] bg-[var(--surface)] p-0 text-left text-[var(--ink)] shadow-[var(--shadow-pop)] backdrop:bg-[rgb(23_19_15/0.4)]`}
     >
       {open && (
         <div className="p-5 sm:p-6">

@@ -163,7 +163,6 @@ async function findLot(supabase: SupabaseClient, companyId: string, batchId: str
 
 function revalidatePalletPaths() {
   revalidatePath("/dashboard/inventory");
-  revalidatePath("/dashboard/inventory/ubicacion");
   revalidatePath("/dashboard/traceability");
   revalidatePath("/dashboard/orders");
   revalidatePath("/dashboard/pallets");
