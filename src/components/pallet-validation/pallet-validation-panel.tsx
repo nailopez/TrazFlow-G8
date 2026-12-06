@@ -10,6 +10,7 @@ import { ScanButton } from "@/components/ui/scan-button";
 
 import { useCallback, useRef, useState, useTransition } from "react";
 
+import { resolvePalletScan } from "@/lib/scans/pallet-code-actions";
 import { QrScanner } from "@/components/pallet-validation/qr-scanner";
 import { PalletScanDetails } from "@/components/pallets/pallet-scan-details";
 import { validatePallet } from "@/lib/pallet-validation/actions";
@@ -48,6 +49,8 @@ function PalletRow({ pallet, layouts }: { pallet: OrderPalletValidation; layouts
 
 type PalletValidationPanelProps = {
   orderId: string;
+  /** Número de la orden para mostrar (el del ERP si vino de ahí); sin valor, el comienzo del id. */
+  orderCode?: string;
   layouts: Record<string, WarehouseLayout>;
   pallets: OrderPalletValidation[];
   dispatchDiscrepancies: OrderDispatchDiscrepancy[];
@@ -56,6 +59,7 @@ type PalletValidationPanelProps = {
 
 export function PalletValidationPanel({
   orderId,
+  orderCode,
   layouts,
   pallets,
   dispatchDiscrepancies,
@@ -92,7 +96,7 @@ export function PalletValidationPanel({
 
   const handleScan = useCallback(
     (qrCode: string, items?: ObservedPalletItem[]) => {
-      const expected = pallets.find((pallet) => pallet.qrCode === qrCode.trim());
+      const expected = pallets.find((pallet) => pallet.qrCode === qrCode && qrCode === qrCode.trim());
       if (items === undefined && expected?.contents?.length) { setObserving(expected); setIsScannerOpen(false); return; }
       if (scanLocked.current) return;
       scanLocked.current = true;
@@ -101,20 +105,28 @@ export function PalletValidationPanel({
       setScannedCode(null);
       startTransition(async () => {
         try {
-          const validationResult = await validatePallet(orderId, qrCode, items);
+          const identity = !expected && items === undefined ? await resolvePalletScan(qrCode) : null;
+          const matched = identity && pallets.find((pallet) => pallet.id === identity.id);
+          if (matched?.contents?.length) {
+            setObserving(matched);
+            return;
+          }
+
+          const validationResult = await validatePallet(orderId, identity?.qrCode ?? qrCode, items);
+          const canonical = validationResult.pallet?.qrCode ?? identity?.qrCode ?? qrCode;
 
           setResult(validationResult);
           setObserving(null);
-          setScannedCode(qrCode.trim());
+          setScannedCode(canonical);
           setScanHistory((current) => [{
-            code: qrCode,
+            code: canonical,
             message: validationResult.message,
             success: validationResult.outcome === "validated" || validationResult.outcome === "already_validated",
           }, ...current]);
 
           if (validationResult.outcome === "wrong_order") {
             setIncorrectPallets((current) =>
-              current.includes(qrCode) ? current : [...current, qrCode],
+              current.includes(canonical) ? current : [...current, canonical],
             );
           }
 
@@ -130,14 +142,15 @@ export function PalletValidationPanel({
     [orderId, pallets],
   );
 
+  const handleCameraScan = useCallback((value: string) => handleScan(value), [handleScan]);
+
   const isSuccess = result?.outcome === "validated";
   const isDuplicate = result?.outcome === "already_validated";
 
   const handleManualSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const code = manualCode.trim();
-    if (!code || isPending) return;
-    handleScan(code);
+    if (!manualCode.trim() || isPending) return;
+    handleScan(manualCode);
   };
 
   return (
@@ -167,7 +180,7 @@ export function PalletValidationPanel({
         </div>
         <div className="surface p-5">
           <h2 className="text-sm font-bold tracking-[0.08em] text-stone-500">ESTADO DE LA ORDEN</h2>
-          <div className="mt-4 flex items-center justify-between"><p className="font-mono font-bold">{orderId.slice(0, 8).toUpperCase()}</p><Badge tone={missingPallets.length === 0 ? "success" : "warning"}>{missingPallets.length === 0 ? "COMPLETA" : `${missingPallets.length} PENDIENTES`}</Badge></div>
+          <div className="mt-4 flex items-center justify-between"><p className="font-mono font-bold">{orderCode ?? orderId.slice(0, 8).toUpperCase()}</p><Badge tone={missingPallets.length === 0 ? "success" : "warning"}>{missingPallets.length === 0 ? "COMPLETA" : `${missingPallets.length} PENDIENTES`}</Badge></div>
           <OperationProgress completed={validatedCount} total={pallets.length} label="pallets confirmados" />
         </div>
       </div>
@@ -250,7 +263,8 @@ export function PalletValidationPanel({
         <QrScanner
           disabled={isPending}
           onCancel={() => setIsScannerOpen(false)}
-          onScan={handleScan}
+          palletFormats
+          onScan={handleCameraScan}
         />
       )}
     </div>
