@@ -37,7 +37,7 @@ for (const width of [320, 390, 768, 1280]) {
     await expect(modal).toBeVisible();
     await expect(page).toHaveURL(/deposito=CENTRAL/);
     await expect(modal.getByRole("link", { name: "Ver mapa de ubicaciones" })).toHaveAttribute("href", "/dashboard/locations?deposito=CENTRAL");
-    await expect(modal.getByRole("link", { name: "Retomar conteo" })).toHaveAttribute("href", "/dashboard/inventory/count?deposito=CENTRAL");
+    await expect(modal.getByRole("link", { name: "Retomar conteo" })).toHaveAttribute("href", "/dashboard/inventory/count?deposito=CENTRAL&desde=stock");
     await expect(modal.getByRole("link", { name: "Importar desde Excel" })).toHaveAttribute("href", "/dashboard/inventory/import");
     await expect(modal.getByRole("link", { name: /^Ver trazabilidad del pallet PAL-DEMO-001/ })).toHaveAttribute("href", "/dashboard/traceability?qr=PAL-DEMO-001");
     await expect(modal).toContainText("Total:");

@@ -34,6 +34,10 @@ const palletContent = { item_id: 'item-demo', pallet_id: palletId, company_id: '
   product_name: product.name, product_sku: product.sku, unit_of_measure: product.unit_of_measure,
   quantity: pallet.quantity, lot_source_system: batch.source_system };
 let snapshotsRecorded = 0;
+const countSessions = [
+  { id: '50000000-0000-4000-8000-000000000001', warehouse_code: 'CENTRAL', location_id: null, started_by: driverId, started_at: '2026-12-05T13:00:00Z', captured_at: '2026-12-05T13:00:01Z', closed_at: null, closed_by: null },
+  { id: '50000000-0000-4000-8000-000000000002', warehouse_code: 'CENTRAL', location_id: null, started_by: driverId, started_at: '2026-11-20T13:00:00Z', captured_at: '2026-11-20T13:00:01Z', closed_at: '2026-11-20T15:00:00Z', closed_by: driverId },
+];
 // Últimos N días operativos de Argentina (aaaa-mm-dd), del más viejo a hoy.
 const lastDays = count => {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
@@ -77,7 +81,8 @@ createServer(async (req, res) => {
   }
   if (url.pathname === '/rest/v1/users') {
     const profile = { id: driverId, company_id: 'company-demo', name: 'Operador Demo', email: user.email, role: activeRole, revoked_at: null };
-    return send(url.searchParams.has('role') ? [profile] : profile);
+    // Listas (por rol o por ids, como los responsables de los conteos) van como array; el perfil, como objeto.
+    return send(url.searchParams.has('role') || (url.searchParams.get('id') ?? '').startsWith('in.') ? [profile] : profile);
   }
   if (url.pathname === '/rest/v1/distributors') return send([{ id: '40000000-0000-4000-8000-000000000001', name: 'Destinatario Demo' }]);
   if (palletsScenario?.({ req, url, body, send, role: activeRole })) return;
@@ -132,7 +137,19 @@ createServer(async (req, res) => {
   if (url.pathname === '/rest/v1/warehouse_locations') return send([{ id: 'location-demo', company_id: 'company-demo', warehouse_code: 'CENTRAL', code: 'A-01-1-1',
     aisle: 'A', rack: '01', level: '1', position: '1', capacity: 20 }]);
   // Stock: el depósito central tiene un conteo de inventario abierto.
-  if (url.pathname === '/rest/v1/inventory_count_sessions') return send([{ warehouse_code: 'CENTRAL' }]);
+  if (url.pathname === '/rest/v1/inventory_count_sessions') {
+    const id = url.searchParams.get('id');
+    return send(id ? countSessions.filter(item => `eq.${item.id}` === id) : countSessions);
+  }
+  // Conteo: un conteo abierto con PAL-DEMO-001 esperado; el cerrado tiene 2 diferencias (encabezado Content-Range).
+  if (url.pathname === '/rest/v1/inventory_count_items') {
+    if (req.method === 'HEAD') { res.writeHead(200, { 'Content-Range': '*/2' }).end(); return; }
+    return send(url.searchParams.get('session_id') === `eq.${countSessions[0].id}` ? [{ pallet_id: palletId, expected: true,
+      snapshot: { id: palletId, qrCode: pallet.qr_code, status: 'assigned', currentLocation: pallet.current_location, currentLocationId: null, warehouseCode: 'CENTRAL',
+        productName: product.name, productSku: product.sku, batchNumber: batch.batch_number, quantity: 10, unitOfMeasure: 'cajas',
+        contents: [{ itemId: 'item-demo', productName: product.name, productSku: product.sku, batchNumber: batch.batch_number, quantity: 10, unitOfMeasure: 'cajas' }] },
+      scanned_snapshot: null, scanned_at: null, scanned_by: null, final_classification: null, final_review: null }] : []);
+  }
   if (url.pathname === '/rest/v1/rpc/get_pending_access_requests') return send([]);
   // Planificación de viajes: vehículo del chofer demo y asignación de choferes.
   if (url.pathname === '/rest/v1/driver_vehicles') return send([{ driver_id: driverId, name: 'Camión Demo', capacity_pallets: 4 }]);

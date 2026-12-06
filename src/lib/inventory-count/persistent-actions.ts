@@ -58,3 +58,18 @@ export async function closeInventorySession(id: string): Promise<void> {
   const result = await db.rpc("inventory_count_close", { p_session: id });
   if (result.error || !["closed", "already_closed"].includes(result.data)) throw new Error("No se pudo cerrar el inventario.");
 }
+/**
+ * Diferencias de cada conteo cerrado (pallets no encontrados o encontrados fuera de lo esperado), para la lista
+ * "Conteos anteriores". Solo lectura; la RLS limita a la empresa.
+ */
+export async function countInventoryDifferences(ids: string[]): Promise<Record<string, number>> {
+  const { db } = await context();
+  const valid = Array.from(new Set(ids)).filter(id => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)).slice(0, 20);
+  const entries = await Promise.all(valid.map(async id => {
+    const result = await db.from("inventory_count_items").select("pallet_id", { count: "exact", head: true })
+      .eq("session_id", id).in("final_classification", ["pending", "different"]);
+    if (result.error) throw new Error("No se pudieron contar las diferencias.");
+    return [id, result.count ?? 0] as const;
+  }));
+  return Object.fromEntries(entries);
+}

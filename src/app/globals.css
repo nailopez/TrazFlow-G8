@@ -1048,6 +1048,76 @@ button.upcoming-cell:focus-visible { z-index: 2; outline: 2px solid var(--brand)
 }
 @media (prefers-reduced-motion: reduce) { .ubi-pos, .ubi-toggle-track, .ubi-toggle-track > i { transition: none; } }
 
+/* ---------- Conteo de inventario ---------- */
+.count-board { container: count / inline-size; display: flex; flex-direction: column; gap: 12px; }
+.count-board svg { width: 1rem; height: 1rem; flex: none; }
+.count-context { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); padding: 12px 14px; box-shadow: var(--shadow-card); }
+.count-context-field { display: grid; min-width: 0; gap: 4px; }
+.count-context-field .form-control { width: min(280px, 100%); }
+.count-scope { display: flex; min-width: 0; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.count-scope .label { flex-basis: 100%; }
+.count-scope-name { margin: 0; min-width: 0; color: var(--ink); font-family: var(--font-display); font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.count-scope-position { color: var(--ink-2); font-family: var(--font-ui); font-size: 13px; font-weight: 500; }
+.count-history-empty { margin: 0; padding: 18px 15px; color: var(--ink-3); font-size: 13px; }
+.count-history-list { margin: 0; padding: 0; list-style: none; }
+.count-history-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 10px 15px; }
+.count-history-row + .count-history-row { border-top: 1px solid var(--line); }
+.count-history-main { min-width: 0; flex: 1 1 14rem; }
+.count-history-main p { margin: 0; overflow-wrap: anywhere; }
+.count-history-warehouse { color: var(--ink-2); font-weight: 500; }
+.count-history-side { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.count-history-diff { color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.count-history-diff.is-diff { color: var(--critical); font-weight: 600; }
+.count-status { display: grid; gap: 10px; }
+.count-scope-status { flex-basis: 100%; margin-top: 4px; }
+.count-scope-status .status-badge svg { width: 12px; height: 12px; }
+.count-summary { display: grid; gap: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.count-summary > div { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-ctl); background: var(--surface); padding: 9px 11px; }
+.count-summary b { display: block; color: var(--ink); font-family: var(--font-display); font-size: 20px; font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
+.count-summary b small { color: var(--ink-3); font-size: 11px; font-weight: 500; letter-spacing: 0; }
+.count-summary b.is-ok { color: var(--success); }
+.count-summary b.is-bad { color: var(--critical); }
+.count-summary b.is-warn { color: var(--caution); }
+.count-summary span { color: var(--ink-3); font-size: 11px; }
+.count-scan-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.count-scan-field { display: grid; min-width: 0; flex: 1 1 14rem; gap: 4px; }
+.count-scan .scan-action { margin-top: 10px; }
+/* En pantallas grandes el escaneo es una franja, no el bloque cuadrado de despacho (en el celular sigue fijo abajo). */
+@media (min-width: 768px) { .count-scan .scanner-trigger { aspect-ratio: auto; min-height: 5.5rem; flex-direction: row; gap: 0.75rem; border-radius: var(--radius-panel); } .count-scan .scan-icon { width: 1.75rem; height: 1.75rem; margin: 0; } }
+.count-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.count-review-note { margin: -4px 0 0; color: var(--caution); font-size: 12px; }
+.count-list { margin: 0; padding: 0; list-style: none; }
+.count-item { display: grid; gap: 4px; padding: 11px 15px; box-shadow: inset 3px 0 0 -1px var(--line-strong); }
+.count-item + .count-item { border-top: 1px solid var(--line); }
+.count-item[data-state="matched"] { box-shadow: inset 3px 0 0 -1px var(--success); }
+.count-item[data-state="different"] { box-shadow: inset 3px 0 0 -1px var(--critical); }
+.count-item p { margin: 0; }
+.count-item-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.count-item-code { font-weight: 600; overflow-wrap: anywhere; }
+.count-item-label { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); font-size: 12.5px; font-weight: 600; }
+.count-item[data-state="matched"] .count-item-label { color: var(--success); }
+.count-item[data-state="different"] .count-item-label { color: var(--critical); }
+.count-item-label svg { width: 14px; height: 14px; }
+.count-item-reason { color: var(--caution); font-size: 12px; }
+.count-item ul { color: var(--ink-2); font-size: 12.5px; }
+.count-note { margin: 0; }
+.count-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+@container count (max-width: 767px) { .count-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container count (max-width: 479px) {
+  .count-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .count-context-field { flex: 1 1 100%; }
+  .count-context-field .form-control { width: 100%; }
+  .count-start, .count-actions > button { width: 100%; }
+  .count-toolbar > .seg { width: 100%; }
+  .count-toolbar .seg-item { flex: 1 1 auto; justify-content: center; padding-inline: 0.375rem; }
+  .count-history-side { width: 100%; }
+  .count-history-side > button { margin-left: auto; }
+  .count-scan-form > button { width: 100%; }
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .count-toolbar .seg-item { min-height: 2.75rem; }
+}
+
 /* Barra de sincronización con el ERP (ErpSyncPanel variant="strip"). */
 .sync-strip { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-ctl); background: var(--surface); }
 .sync-strip-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.5rem; padding: 0.375rem 0.375rem 0.375rem 0.75rem; color: var(--ink-3); font-size: 0.75rem; }

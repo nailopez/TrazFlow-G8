@@ -29,7 +29,7 @@ for (const width of [320, 390, 768, 1280]) {
     // Cabecera de logística y acciones del depósito (conteo abierto en CENTRAL).
     await expect(page.getByRole("link", { name: "Ver stock" })).toHaveAttribute("href", "/dashboard/inventory");
     await expect(page.getByRole("link", { name: "Administrar depósitos" })).toHaveAttribute("href", "/dashboard/warehouses");
-    await expect(page.getByRole("link", { name: "Retomar conteo" })).toHaveAttribute("href", "/dashboard/inventory/count?deposito=CENTRAL");
+    await expect(page.getByRole("link", { name: "Retomar conteo" })).toHaveAttribute("href", "/dashboard/inventory/count?deposito=CENTRAL&desde=ubicaciones");
 
     const box = page.getByRole("button", { name: /^Posición A-01-1-1\. 0 de 20 pallets\. Libre$/ });
     await expect(page.getByRole("region", { name: "Pasillo A" })).toContainText("Estantería 01");
@@ -46,6 +46,7 @@ for (const width of [320, 390, 768, 1280]) {
     await expect(detail.getByRole("button", { name: "Editar capacidad" })).toBeVisible();
     await expect(detail.getByRole("button", { name: "QR / Imprimir" })).toBeVisible();
     await expect(detail.getByRole("link", { name: "Ver stock del depósito" })).toHaveAttribute("href", "/dashboard/inventory?deposito=CENTRAL");
+    await expect(detail.getByRole("link", { name: "Contar inventario de esta posición" })).toHaveAttribute("href", "/dashboard/inventory/count?deposito=CENTRAL&posicion=A-01-1-1&desde=ubicaciones");
     await fitsViewport(page);
     await page.screenshot({ path: testInfo.outputPath(`ubicaciones-detalle-${width}.png`) });
     if (width < 1024) await detail.getByRole("button", { name: "Cerrar diálogo" }).click();

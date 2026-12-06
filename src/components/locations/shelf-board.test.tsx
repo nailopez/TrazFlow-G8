@@ -32,6 +32,7 @@ describe("estanterías de Ubicaciones", () => {
       expect(html).toContain("QR / Imprimir");
       expect(html).toContain('href="/dashboard/traceability?qr=PAL-1"');
       expect(html).toContain("Lote L7");
+      expect(html).toContain('href="/dashboard/inventory/count?deposito=DEP-01&amp;posicion=A-1-1&amp;desde=ubicaciones"');
     }
     expect(manager).toContain("Editar capacidad");
     expect(manager).toContain('href="/dashboard/inventory?deposito=DEP-01"');

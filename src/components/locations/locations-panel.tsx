@@ -160,7 +160,7 @@ export function LocationsPanel({ locations, pallets, warehouses = [], layouts = 
           </select>
         </label>)}
       <span className="ubi-spacer" />
-      <Link href={`/dashboard/inventory/count?deposito=${encodeURIComponent(warehouseCode)}`} className="button-secondary">
+      <Link href={`/dashboard/inventory/count?deposito=${encodeURIComponent(warehouseCode)}&desde=ubicaciones`} className="button-secondary">
         <ClipboardCheck aria-hidden="true" />{counting ? "Retomar conteo" : "Contar inventario"}{counting ? <span className="stock-count-dot-inline" aria-hidden="true" /> : null}
       </Link>
       {canMove ? <button type="button" className="button-secondary" onClick={() => setMove({ palletId: "", locationId: "" })}>

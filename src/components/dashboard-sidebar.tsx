@@ -58,7 +58,8 @@ export function DashboardSidebar({ role, companyPlan }: DashboardSidebarProps) {
   const traceabilityShowsLots = pathname.startsWith("/dashboard/traceability") && searchParams.get("view") === "lotes";
   const isPallets = pathname.startsWith("/dashboard/pallets") || (pathname.startsWith("/dashboard/traceability") && !traceabilityShowsLots);
   const isLots = pathname.startsWith("/dashboard/lots") || traceabilityShowsLots;
-  const isInventory = pathname.startsWith("/dashboard/inventory") && !pathname.startsWith("/dashboard/inventory/count");
+  // El conteo cuelga de Stock para logística (llega desde Stock o Ubicaciones); depósito no tiene Stock y usa su propio ítem.
+  const isInventory = pathname.startsWith("/dashboard/inventory");
   const isAlerts = pathname.startsWith("/dashboard/alerts");
   const isStagnant = pathname.startsWith("/dashboard/stagnant");
   const detailTitle = role === "warehouse_operator" ? "Confirmar despacho" : "Órdenes de despacho";
@@ -83,7 +84,7 @@ export function DashboardSidebar({ role, companyPlan }: DashboardSidebarProps) {
 
   if (role === "warehouse_operator") links.push({ href: "/dashboard/pallets/armar", label: "Armar pallet", icon: <PackagePlus {...iconProps} />, active: pathname.startsWith("/dashboard/pallets/armar") });
 
-  if (role !== "driver_operator") links.push({ href: "/dashboard/inventory/count", label: "Conteo de inventario", icon: <ClipboardCheck {...iconProps} />, active: pathname.startsWith("/dashboard/inventory/count") });
+  if (role === "warehouse_operator") links.push({ href: "/dashboard/inventory/count", label: "Conteo de inventario", icon: <ClipboardCheck {...iconProps} />, active: pathname.startsWith("/dashboard/inventory/count") });
 
   if (role !== "driver_operator") links.push({ href: "/dashboard/locations", label: "Ubicaciones", icon: <MapPin {...iconProps} />, active: pathname.startsWith("/dashboard/locations") });
 

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Boxes, MapPin, PackagePlus, Pencil, TriangleAlert, X } from "lucide-react";
+import { Boxes, ClipboardCheck, MapPin, PackagePlus, Pencil, TriangleAlert, X } from "lucide-react";
 import type { ShelfAisle, ShelfPosition } from "@/lib/locations/shelves";
 import { placesLabel } from "@/lib/locations/shelves";
 import { formatLocationCoordinates } from "@/lib/locations/format";
@@ -127,6 +127,7 @@ export function PositionDetail({ position, warehouseName, layout, canMove, canEd
     <div className="ubi-detail-actions">
       {canMove ? <button type="button" className="button-primary button-sm" onClick={onPlace}><PackagePlus aria-hidden="true" />Ubicar un pallet acá</button> : null}
       <LocationQr location={location} layout={layout} />
+      <Link className="button-secondary button-sm" href={`/dashboard/inventory/count?deposito=${encodeURIComponent(location.warehouse_code)}&posicion=${encodeURIComponent(location.code)}&desde=ubicaciones`}><ClipboardCheck aria-hidden="true" />Contar inventario de esta posición</Link>
       {canEditCapacity ? <button type="button" className="button-secondary button-sm" onClick={onEditCapacity}><Pencil aria-hidden="true" />Editar capacidad</button> : null}
       {canSeeStock ? <Link className="button-ghost button-sm" href={`/dashboard/inventory?deposito=${encodeURIComponent(location.warehouse_code)}`}><Boxes aria-hidden="true" />Ver stock del depósito</Link> : null}
     </div>

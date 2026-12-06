@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({ role: "warehouse_operator", error: null as null | { message: string }, calls: [] as unknown[][], data: "saved" as unknown }));
 vi.mock("@/lib/auth/session", () => ({ requireUserProfile: async () => ({ role: m.role, companyId: "empresa-a" }), hasRole: (p: { role: string }, ...r: string[]) => r.includes(p.role) }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc: async (name: string, args: unknown) => { m.calls.push([name, args]); return { data: m.data, error: m.error }; } }) }));
-import { closeInventorySession, scanInventorySession, startInventorySession } from "./persistent-actions";
+import { closeInventorySession, countInventoryDifferences, scanInventorySession, startInventorySession } from "./persistent-actions";
 describe("escrituras de inventario persistente", () => {
   beforeEach(() => { m.role = "warehouse_operator"; m.error = null; m.calls = []; m.data = "saved"; });
   it("no confirma un escaneo ni un cierre si falla la escritura", async () => {
@@ -19,5 +19,14 @@ describe("escrituras de inventario persistente", () => {
     m.role = "driver_operator";
     await expect(startInventorySession("DEP", "")).rejects.toThrow("Sin permiso");
     expect(m.calls).toHaveLength(0);
+  });
+});
+
+describe("diferencias de conteos anteriores", () => {
+  it("rechaza roles sin permiso y no consulta ids inválidos", async () => {
+    m.role = "driver_operator";
+    await expect(countInventoryDifferences(["x"])).rejects.toThrow("Sin permiso");
+    m.role = "warehouse_operator";
+    expect(await countInventoryDifferences(["no-es-uuid"])).toEqual({});
   });
 });
