@@ -33,3 +33,45 @@ export async function saveDriverVehicle(_previous: VehicleActionState, form: For
   revalidatePath("/dashboard/trip-planning");
   return { error: null, success: "Vehículo guardado." };
 }
+
+export type TripAssignResult = { error: string | null };
+
+function tripAssignError(code: string | undefined): string {
+  if (code === "P3901") return "La orden ya no está disponible: puede que haya salido del depósito.";
+  if (code === "P3902") return "Ese chofer ya no está activo.";
+  if (code === "P3903") return "No se pudo deshacer: la orden cambió de chofer o ya salió del depósito.";
+  if (code === "42501") return "No tenés permiso para cambiar el chofer de esta orden.";
+  return "No se pudo cambiar el chofer de la orden. Intentá de nuevo.";
+}
+
+/** Asigna (o reasigna) el chofer de una orden desde Planificación de viajes. Usa la misma RPC que el detalle. */
+export async function assignTripOrder(orderId: string, driverId: string): Promise<TripAssignResult> {
+  const profile = await requireUserProfile();
+  if (!hasRole(profile, "logistics_manager")) return { error: tripAssignError("42501") };
+  if (!UUID.test(orderId) || !UUID.test(driverId)) return { error: tripAssignError(undefined) };
+  const db = await createClient();
+  const { error } = await db.rpc("assign_order_driver", { p_order_id: orderId, p_driver_id: driverId });
+  if (error) {
+    console.error("Error asignando chofer desde viajes", { code: error.code });
+    return { error: tripAssignError(error.code) };
+  }
+  revalidatePath("/dashboard/trip-planning");
+  revalidatePath(`/dashboard/orders/${orderId}`);
+  return { error: null };
+}
+
+/** Deshace una asignación: deja la orden sin chofer, solo si sigue asignada a `driverId`. */
+export async function unassignTripOrder(orderId: string, driverId: string): Promise<TripAssignResult> {
+  const profile = await requireUserProfile();
+  if (!hasRole(profile, "logistics_manager")) return { error: tripAssignError("42501") };
+  if (!UUID.test(orderId) || !UUID.test(driverId)) return { error: tripAssignError(undefined) };
+  const db = await createClient();
+  const { error } = await db.rpc("unassign_order_driver", { p_order_id: orderId, p_driver_id: driverId });
+  if (error) {
+    console.error("Error quitando chofer desde viajes", { code: error.code });
+    return { error: tripAssignError(error.code) };
+  }
+  revalidatePath("/dashboard/trip-planning");
+  revalidatePath(`/dashboard/orders/${orderId}`);
+  return { error: null };
+}

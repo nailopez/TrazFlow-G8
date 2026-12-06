@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { MoreHorizontal } from "lucide-react";
 
@@ -76,10 +76,13 @@ export function rowActionLabel(action: RowAction): string {
  * - Al elegir una acción el foco vuelve al botón antes de ejecutarla: si abre un Modal, al cerrarlo el foco
  *   vuelve al "⋯" de esa fila.
  */
-export function RowActionsMenu({ label, actions }: {
+export function RowActionsMenu({ label, actions, triggerText, triggerIcon }: {
   /** Nombre accesible del botón, por ejemplo "Acciones del pallet PAL-…". */
   label: string;
   actions: RowAction[];
+  /** Texto visible del botón (por ejemplo "Reasignar chofer") en lugar de "⋯". `label` debe empezar con este texto. */
+  triggerText?: string;
+  triggerIcon?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   // Opción que recibe el foco al abrir: 0 = primera, -1 = última.
@@ -222,10 +225,12 @@ export function RowActionsMenu({ label, actions }: {
         aria-controls={open ? menuId : undefined}
         onClick={() => (open ? close(false) : openMenu(0))}
         onKeyDown={onTriggerKeyDown}
-        className="button-ghost row-actions-trigger"
+        className={triggerText ? "button-secondary button-sm" : "button-ghost row-actions-trigger"}
       >
-        <span className="md:hidden">Acciones</span>
-        <MoreHorizontal aria-hidden="true" />
+        {triggerText ? <>{triggerIcon}{triggerText}</> : <>
+          <span className="md:hidden">Acciones</span>
+          <MoreHorizontal aria-hidden="true" />
+        </>}
       </button>
       {menu && typeof document !== "undefined" ? createPortal(menu, document.body) : null}
     </>

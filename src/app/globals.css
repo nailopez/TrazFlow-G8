@@ -333,6 +333,8 @@ textarea.form-control { min-height: 4.5rem; resize: vertical; }
 .toast-message > svg { width: 0.9375rem; height: 0.9375rem; flex: none; margin-top: 0.15rem; }
 .toast-success .toast-message > svg { color: var(--success); }
 .toast .toast-close { width: 2rem; min-height: 2rem; }
+.toast-action { flex: none; margin-left: auto; align-self: center; border-radius: 6px; padding: 0.125rem 0.375rem; color: var(--brand-ink); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.toast-action:hover { background: var(--brand-soft); }
 .toast .toast-close > svg { width: 0.875rem; height: 0.875rem; }
 @keyframes toastIn { from { transform: translateY(8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 .empty-state > svg { width: 1.375rem; height: 1.375rem; margin: 0 auto 0.5rem; color: var(--line-strong); }
@@ -712,6 +714,108 @@ button.upcoming-cell:focus-visible { z-index: 2; outline: 2px solid var(--brand)
   .upcoming-how summary { display: flex; min-height: 2.75rem; align-items: center; }
 }
 
+/* Planificación de viajes: semana con resumen por día y tarjetas de viaje por chofer. */
+.trips-page { container: trips / inline-size; }
+.week-picker { display: flex; min-width: 0; flex-direction: column; gap: 12px; }
+.week-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.week-picker-actions { display: flex; flex: none; align-items: center; gap: 6px; }
+.week-title { color: var(--ink); font-family: var(--font-display); font-size: 16px; font-weight: 600; letter-spacing: -0.015em; }
+.week-strip { display: flex; min-width: 0; align-items: stretch; gap: 8px; }
+.week-arrow { display: grid; width: 28px; flex: none; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink-2); transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease); }
+.week-arrow:hover { border-color: var(--line-strong); background: var(--canvas); }
+.week-arrow svg { width: 15px; height: 15px; }
+.week-arrow.is-compact { display: none; height: 2rem; width: 2rem; }
+.week-days { display: grid; min-width: 0; flex: 1; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.week-day { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); text-align: center; text-decoration: none; transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease); }
+.week-day:hover { background: var(--canvas); }
+.week-day[data-past="true"] { opacity: 0.62; }
+.week-day[data-today="true"] { box-shadow: inset 0 0 0 2px var(--brand); }
+.week-day[aria-current="date"] { border-color: var(--brand); background: var(--brand-soft); opacity: 1; }
+.week-day-name { color: var(--ink-3); font-size: 9.5px; font-weight: 600; letter-spacing: 0.06em; }
+.week-day-number { color: var(--ink); font-family: var(--font-display); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.week-day[data-empty="true"] .week-day-number { color: var(--ink-3); }
+.week-day-summary { display: inline-flex; max-width: 100%; align-items: center; gap: 3px; overflow: hidden; color: var(--ink-2); font-size: 9.5px; text-overflow: ellipsis; white-space: nowrap; }
+.week-day-summary i { width: 5px; height: 5px; flex: none; border-radius: 50%; background: var(--caution); }
+.week-day[data-empty="true"] .week-day-summary { color: var(--ink-3); }
+.week-note { color: var(--ink-3); font-size: 11.5px; }
+.trip-search { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.trip-search-box { flex: 1 1 260px; max-width: 420px; grid-template-columns: minmax(0, 1fr); }
+.trip-search-count { margin-left: auto; color: var(--ink-3); font-size: 11.5px; }
+.trip-search-empty { color: var(--ink-3); font-size: 12.5px; }
+.trip-cards-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1.5rem; min-width: 0; }
+.trip-card { container: trip-card / inline-size; display: flex; min-width: 0; flex-direction: column; gap: 9px; padding: 14px 16px 13px; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--shadow-card); }
+.trip-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.trip-card-name { color: var(--ink); font-family: var(--font-display); font-size: 15px; font-weight: 600; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+.trip-vehicle-btn { display: flex; max-width: 100%; align-items: center; gap: 5px; margin-top: 3px; color: var(--ink-3); font-size: 11px; text-align: left; }
+.trip-vehicle-btn:hover { color: var(--brand-ink); }
+.trip-vehicle-btn svg { width: 13px; height: 13px; flex: none; }
+.trip-seats { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 2px; }
+.trip-seats i { width: 11px; height: 11px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface); }
+.trip-seats i[data-filled="true"] { border-color: var(--brand-fill); background: var(--brand); }
+.trip-capacity-bar { height: 10px; overflow: hidden; border-radius: 999px; background: var(--sunken); }
+.trip-capacity-bar i { display: block; height: 100%; border-radius: 999px; background: var(--brand); }
+.trip-load { display: flex; justify-content: space-between; gap: 10px; color: var(--ink-3); font-size: 11px; }
+.trip-load > span:first-child { color: var(--ink); }
+.trip-load b { font-weight: 600; }
+.trip-no-vehicle { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; border: 1px dotted var(--line-strong); border-radius: 10px; background: var(--surface-subtle); }
+.trip-no-vehicle p { color: var(--ink-3); font-size: 11.5px; }
+.trip-section { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px dotted var(--line-strong); }
+.trip-section-title { font-size: 10px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+.trip-section-title.is-late { color: var(--critical); }
+.trip-section-title.is-overflow { color: var(--caution); }
+.trip-section-title.is-suggested { color: var(--success); }
+.trip-section-description { margin-top: -2px; color: var(--ink-3); font-size: 10.5px; line-height: 1.35; }
+.trip-order-list { display: flex; flex-direction: column; gap: 2px; }
+.trip-row { display: flex; min-width: 0; flex-direction: column; border-radius: 8px; transition: background var(--dur-fast) var(--ease); }
+.trip-row:hover { background: var(--canvas); }
+/* Columna del código de ancho fijo: así distribuidora y fecha prevista quedan alineadas en todas las filas de la tarjeta. */
+.trip-row-main { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr) auto; align-items: start; gap: 10px; padding: 7px 6px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+.trip-row-main:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.trip-row-code { min-width: 0; color: var(--ink); font-size: 11.5px; overflow-wrap: anywhere; }
+.trip-row-name { display: flex; min-width: 0; flex-direction: column; gap: 1px; color: var(--ink-2); font-size: 12px; }
+.trip-row-distributor { overflow-wrap: break-word; }
+.trip-row-sub { color: var(--ink-3); font-size: 10px; font-weight: 600; line-height: 1.3; }
+.trip-row-sub.is-late { color: var(--critical); }
+.trip-row-pallets { color: var(--ink); font-family: var(--font-display); font-size: 13px; line-height: 1.25; text-align: right; white-space: nowrap; }
+.trip-row-pallets b { font-weight: 700; }
+.trip-row-pallets span { color: var(--ink-3); }
+.trip-row-pallets.is-suggested, .trip-row-pallets.is-suggested b, .trip-row-pallets.is-suggested span { color: var(--success); }
+.trip-row-action { display: flex; justify-content: flex-end; padding: 0 6px 4px; }
+.trip-row-action :is(.button-secondary) > svg { width: 12px; height: 12px; }
+.trip-suggest-empty { color: var(--ink-3); font-size: 11px; }
+.trip-more { align-self: flex-start; color: var(--brand-ink); font-size: 11px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.trip-vehicles > summary { list-style: none; }
+.trip-vehicles > summary::-webkit-details-marker { display: none; }
+.trip-vehicles-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 0.75rem 0.9375rem; cursor: pointer; }
+.trip-vehicles-summary::after { content: "Mostrar"; color: var(--brand-ink); font-size: 11.5px; font-weight: 600; }
+.trip-vehicles[open] .trip-vehicles-summary::after { content: "Ocultar"; }
+.trip-vehicles[open] .trip-vehicles-summary { border-bottom: 1px solid var(--line); }
+.trip-vehicles-summary .meta { margin-right: auto; }
+.trip-vehicles-list > li + li { border-top: 1px solid var(--line); }
+.trip-vehicles-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0.625rem 0.9375rem; }
+.trip-vehicles-empty { padding: 0.75rem 0.9375rem; color: var(--ink-3); font-size: 12.5px; }
+@container trips (max-width: 899px) { .trip-cards-grid { grid-template-columns: minmax(0, 1fr); } }
+@container trip-card (max-width: 340px) { .trip-row-main { grid-template-columns: 4.5rem minmax(0, 1fr) auto; gap: 8px; } }
+@container trips (max-width: 639px) {
+  .week-arrow.is-wide { display: none; }
+  .week-arrow.is-compact { display: grid; }
+  .week-title { font-size: 14px; }
+  .week-days { gap: 3px; }
+  .week-day { padding: 6px 1px; border-radius: 7px; }
+  .week-day-name { font-size: 8px; }
+  .week-day-number { font-size: 14px; }
+  .week-day-summary { gap: 2px; font-size: 8px; }
+  .week-day-summary i { width: 4px; height: 4px; }
+  .trip-cards-grid { gap: 1rem; }
+  .trip-card { padding: 12px 13px; }
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .week-arrow.is-compact { width: 2.75rem; height: 2.75rem; }
+  .week-day { min-height: 2.75rem; }
+  .trip-vehicle-btn, .trip-more { min-height: 2.75rem; }
+  .trip-vehicles-summary { min-height: 2.75rem; }
+}
+
 /* Barra de sincronización con el ERP (ErpSyncPanel variant="strip"). */
 .sync-strip { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-ctl); background: var(--surface); }
 .sync-strip-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.5rem; padding: 0.375rem 0.375rem 0.375rem 0.75rem; color: var(--ink-3); font-size: 0.75rem; }
@@ -835,6 +939,7 @@ button.upcoming-cell:focus-visible { z-index: 2; outline: 2px solid var(--brand)
   .form-control { min-height: 2.75rem; font-size: 1rem; }
   .row-actions-item { min-height: 2.75rem; font-size: 0.875rem; }
   .toast .toast-close { width: 2.75rem; min-height: 2.75rem; }
+  .toast-action { min-height: 2.75rem; padding-inline: 0.625rem; }
   .list-toolbar-toggle { height: 2.75rem; font-size: 0.8125rem; }
   .list-toolbar-input { font-size: 1rem; }
   .notice-dismiss { width: 2.75rem; height: 2.75rem; margin: -0.5rem -0.125rem -0.5rem 0; }

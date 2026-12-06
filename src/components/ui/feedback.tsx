@@ -4,9 +4,12 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { CheckCircle2, X } from "lucide-react";
 import { InlineAlert } from "@/components/ui/design-system";
 
-const FeedbackContext = createContext<((message: string) => void) | null>(null);
+/** Acción opcional del aviso, por ejemplo "Deshacer". Al tocarla, el aviso se cierra. */
+export type NoticeAction = { label: string; onClick: () => void };
 
-type Notice = { id: number; message: string };
+const FeedbackContext = createContext<((message: string, action?: NoticeAction) => void) | null>(null);
+
+type Notice = { id: number; message: string; action?: NoticeAction };
 
 function SuccessNotice({ notice, onDismiss }: { notice: Notice; onDismiss: (id: number) => void }) {
   const [hovered, setHovered] = useState(false);
@@ -22,7 +25,9 @@ function SuccessNotice({ notice, onDismiss }: { notice: Notice; onDismiss: (id: 
     <div onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
       <div className="toast toast-success">
-        <p className="toast-message"><CheckCircle2 aria-hidden="true" /><span>{notice.message}</span></p>
+        <p className="toast-message"><CheckCircle2 aria-hidden="true" /><span>{notice.message}</span>
+          {notice.action ? <button type="button" className="toast-action" onClick={() => { onDismiss(notice.id); notice.action!.onClick(); }}>{notice.action.label}</button> : null}
+        </p>
         <button type="button" aria-label="Cerrar notificación" onClick={() => onDismiss(notice.id)} className="button-ghost button-icon toast-close">
           <X aria-hidden="true" />
         </button>
@@ -36,9 +41,9 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   const [notices, setNotices] = useState<Notice[]>([]);
   const [announcement, setAnnouncement] = useState<Notice | null>(null);
   const nextId = useRef(0);
-  const notify = useCallback((message: string) => {
+  const notify = useCallback((message: string, action?: NoticeAction) => {
     const id = nextId.current++;
-    setNotices((current) => [...current.slice(-2), { id, message }]);
+    setNotices((current) => [...current.slice(-2), { id, message, action }]);
     setAnnouncement({ id, message });
   }, []);
   const dismiss = useCallback((id: number) => setNotices((current) => current.filter((notice) => notice.id !== id)), []);

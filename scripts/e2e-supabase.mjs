@@ -130,6 +130,9 @@ createServer(async (req, res) => {
   if (url.pathname === '/rest/v1/dashboard_daily_snapshots') return send(lastDays(10).map((day, index) => ({ day, critical_alerts: index % 3, stale_pallets: index % 2 })));
   if (url.pathname === '/rest/v1/warehouse_locations') return send([{ id: 'location-demo', warehouse_code: 'CENTRAL', capacity: 20 }]);
   if (url.pathname === '/rest/v1/rpc/get_pending_access_requests') return send([]);
+  // Planificación de viajes: vehículo del chofer demo y asignación de choferes.
+  if (url.pathname === '/rest/v1/driver_vehicles') return send([{ driver_id: driverId, name: 'Camión Demo', capacity_pallets: 4 }]);
+  if (url.pathname === '/rest/v1/rpc/assign_order_driver' || url.pathname === '/rest/v1/rpc/unassign_order_driver') return send(null);
   if (url.pathname === '/test/snapshots') return send({ snapshotsRecorded });
   if (url.pathname === '/rest/v1/rpc/erp_dispatched_unreported') return send([{ order_id: orderId, order_external_id: 'ERP-ORDEN-DEMO-001', order_status: 'confirmed', confirmed_at: '2026-10-25T12:00:00Z', distributor_name: 'Destinatario Demo', event_id: '40000000-0000-4000-8000-000000000001', event_status: 'failed', attempts: 1, last_error_code: 'timeout', next_attempt_at: null, total_count: 1 }]);
   if (url.pathname === '/rest/v1/rpc/erp_integration_activity') return send([{ kind: 'dispatch_confirmed', id: '40000000-0000-4000-8000-000000000001', status: 'failed', occurred_at: '2026-10-25T12:00:00Z', finished_at: null, attempts: 1, next_attempt_at: null, error_code: 'timeout', error_message: 'El ERP no respondió a tiempo. El reporte queda pendiente para el siguiente intento.', error_count: 1, order_id: orderId, order_external_id: 'ERP-ORDEN-DEMO-001', pallet_count: 1, erp_reference: null, provider: 'mock', total_count: 1 }]);
