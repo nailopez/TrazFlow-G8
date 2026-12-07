@@ -18,6 +18,7 @@ import { AddLocationsDialog } from "./add-locations-dialog";
 import { CapacityEditor } from "./capacity-editor";
 import { PalletMoveForm } from "./pallet-move-form";
 import { NoPositionSelected, PositionDetail, ShelfBoard, ShelfLegend } from "./shelf-board";
+import { withOrigin } from "@/lib/navigation/back-link";
 
 /** Debajo de este ancho el detalle de la posición se abre en un diálogo en vez de al costado. */
 const NARROW = 900;
@@ -132,7 +133,7 @@ export function LocationsPanel({ locations, pallets, warehouses = [], layouts = 
   }
 
   function hintText(hint: PalletHint) {
-    const code = <Link className="code ubi-hint-code" href={`/dashboard/traceability?qr=${encodeURIComponent(hint.pallet.qrCode)}`} aria-label={`Ver trazabilidad del pallet ${hint.pallet.qrCode}`}>{hint.pallet.qrCode}</Link>;
+    const code = <Link className="code ubi-hint-code" href={withOrigin(`/dashboard/traceability?qr=${encodeURIComponent(hint.pallet.qrCode)}`, warehouseCode ? `ubicaciones:${warehouseCode}` : "ubicaciones")} aria-label={`Ver trazabilidad del pallet ${hint.pallet.qrCode}`}>{hint.pallet.qrCode}</Link>;
     if (hint.kind === "other") return <>{code} está en {warehouseLink(hint.warehouseCode)}</>;
     if (hint.kind === "unplaced") return <>{code} está en {warehouseLink(hint.warehouseCode)}, sin posición</>;
     if (hint.kind === "no_warehouse") return <>{code} no tiene depósito asignado</>;

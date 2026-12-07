@@ -8,6 +8,7 @@ import type { TimelineEntry } from "@/lib/traceability/timeline";
 import type { PalletTraceability as PalletTraceabilityData } from "@/lib/traceability/types";
 import { MapPin, Printer } from "lucide-react";
 import { Facts, Panel, PalletStatusBadge } from "@/components/ui/design-system";
+import { withOrigin } from "@/lib/navigation/back-link";
 
 type PalletTraceabilityProps = {
   traceability: PalletTraceabilityData;
@@ -28,7 +29,7 @@ export function PalletTraceability({
       <Panel title={`Pallet ${pallet.qrCode}`} description="Identificación y estado actual del pallet."
         aside={<span className="no-print flex flex-wrap items-center gap-2">
           <PalletQrButton pallet={pallet} variant="icon" />
-          {canPrint && <Link href={`/dashboard/pallets/print?ids=${pallet.id}`} className="button-secondary button-sm"><Printer aria-hidden="true" />Imprimir etiqueta</Link>}
+          {canPrint && <Link href={withOrigin(`/dashboard/pallets/print?ids=${pallet.id}`, `ficha:${pallet.qrCode}`)} className="button-secondary button-sm"><Printer aria-hidden="true" />Imprimir etiqueta</Link>}
         </span>}
         footer={<span className="no-print flex w-full flex-wrap items-center justify-between gap-2">
           <span>La ubicación se actualiza desde Ubicaciones.</span>

@@ -15,6 +15,7 @@ import {
   palletsOfWarehouse, STOCK_STATUSES, stockTotals, type StockFilters, type WarehouseStock,
 } from "@/lib/inventory/stock";
 import { WarehouseScene } from "./warehouse-scene";
+import { withOrigin, type Origin } from "@/lib/navigation/back-link";
 
 /** Lo que necesita el menú "⋯" de cada pallet para editar (mismas reglas que en Pallets). */
 export type PalletActionsContext = {
@@ -244,13 +245,18 @@ function WarehouseModal({ warehouse, pallets, actions, onClose }: {
   );
 }
 
+/** "Volver a Stock" desde la ficha o la impresión reabre el detalle del depósito del pallet. */
+function stockOrigin(pallet: PalletWithHistory): Origin {
+  return pallet.warehouseCode ? `stock:${pallet.warehouseCode}` : "stock";
+}
+
 function StockPalletRow({ pallet, actions, warehouse }: { pallet: PalletWithHistory; actions: PalletActionsContext; warehouse?: string }) {
   const extra = (pallet.contents?.length ?? 0) - 1;
   const position = palletPosition(pallet) ?? NO_POSITION;
   const quantity = extra > 0 ? null : pallet.quantity === null ? "sin cantidad" : `${formatQuantity.format(pallet.quantity)} ${pallet.unitOfMeasure}`;
   return (
     <li className="stock-pallet-row">
-      <Link href={`/dashboard/traceability?qr=${encodeURIComponent(pallet.qrCode)}`} className="stock-pallet-main"
+      <Link href={withOrigin(`/dashboard/traceability?qr=${encodeURIComponent(pallet.qrCode)}`, stockOrigin(pallet))} className="stock-pallet-main"
         aria-label={`Ver trazabilidad del pallet ${pallet.qrCode}: ${pallet.productName}${extra > 0 ? ` y ${plural(extra, "producto más", "productos más")}` : ""}`}>
         <span className="code stock-pallet-code">{pallet.qrCode}</span>
         <span className="stock-pallet-product">
@@ -266,7 +272,7 @@ function StockPalletRow({ pallet, actions, warehouse }: { pallet: PalletWithHist
       </Link>
       <span className="stock-pallet-side">
         <PalletStatusBadge status={pallet.status} />
-        <PalletRowActions pallet={pallet} existingBatches={actions.existingBatches} existingProducts={actions.existingProducts} erpManaged={actions.erpManaged} />
+        <PalletRowActions pallet={pallet} existingBatches={actions.existingBatches} existingProducts={actions.existingProducts} erpManaged={actions.erpManaged} origin={stockOrigin(pallet)} />
       </span>
     </li>
   );

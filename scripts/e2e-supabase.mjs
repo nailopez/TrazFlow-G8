@@ -28,7 +28,7 @@ let catalogPlans = subscriptionPlans;
 const roleEmails = { 'chofer@trazflow.test': 'driver_operator', 'deposito@trazflow.test': 'warehouse_operator', 'logistica@trazflow.test': 'logistics_manager' };
 const product = { id: 'product-demo', name: 'Producto Demo con descripción extendida para comprobar el diseño en celular', sku: 'SKU-DEMO', unit_of_measure: 'cajas' };
 const batch = { id: 'batch-demo', batch_number: 'LOTE-DEMO', expiration_date: '2099-12-31', source_system: 'erp', products: product };
-const pallet = { id: palletId, qr_code: 'PAL-DEMO-001', status: 'assigned', current_location: 'Depósito central — Sector de preparación de pedidos', warehouse_code: 'CENTRAL', quantity: 10, created_at: '2026-10-25T12:00:00Z', source_system: 'trazflow', external_id: null, synced_at: null, batches: batch, traceability_events: [{ count: 1 }] };
+const pallet = { id: palletId, qr_code: 'PAL-DEMO-001', status: 'assigned', current_location: 'Depósito central — Sector de preparación de pedidos', warehouse_code: 'CENTRAL', quantity: 10, created_at: '2026-10-25T12:00:00Z', source_system: 'trazflow', external_id: null, synced_at: null, batches: batch, traceability_events: [{ count: 1 }], last_event: [{ created_at: '2026-10-26T15:30:00Z' }] };
 const palletContent = { item_id: 'item-demo', pallet_id: palletId, company_id: 'company-demo', batch_id: batch.id,
   batch_number: batch.batch_number, expiration_date: batch.expiration_date, product_id: product.id,
   product_name: product.name, product_sku: product.sku, unit_of_measure: product.unit_of_measure,

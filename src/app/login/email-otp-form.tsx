@@ -53,17 +53,17 @@ export function EmailOtpForm({ next, onBack }: { next?: string; onBack: () => vo
 
   return <form action={sent ? verifyCode : sendCode} className="space-y-6" aria-busy={pending}>
     <div>
-      <label htmlFor="otp-email" className="block text-sm font-semibold text-stone-600">Email</label>
+      <label htmlFor="otp-email" className="auth-label">Email</label>
       <input id="otp-email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required disabled={pending || sent} value={email} onChange={event => setEmail(event.target.value)} placeholder="nombre@empresa.com" className="form-control mt-1" />
     </div>
     {sent && <div>
-      <label htmlFor="email-code" className="block text-sm font-semibold text-stone-600">Código de acceso</label>
+      <label htmlFor="email-code" className="auth-label">Código de acceso</label>
       <input id="email-code" value={code} onChange={event => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={pending} className="form-control mt-1" />
     </div>}
     {message && <InlineAlert variant="success">{message}</InlineAlert>}
     {error && <InlineAlert variant="danger">{error}</InlineAlert>}
     <button type="submit" className="button-primary w-full" disabled={pending || (sent && code.length !== 6)}>{pending ? "Procesando…" : sent ? "Ingresar con código" : "Enviar código"}</button>
-    {sent && <button type="button" className="w-full text-sm font-semibold underline underline-offset-2" disabled={pending} onClick={sendCode}>Reenviar código</button>}
-    <button type="button" className="w-full text-sm font-semibold underline underline-offset-2" disabled={pending} onClick={onBack}>Volver al ingreso con contraseña</button>
+    {sent && <button type="button" className="auth-text-button w-full" disabled={pending} onClick={sendCode}>Reenviar código</button>}
+    <button type="button" className="auth-text-button w-full" disabled={pending} onClick={onBack}>Volver al ingreso con contraseña</button>
   </form>;
 }

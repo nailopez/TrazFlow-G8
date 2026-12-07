@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { Badge, EmptyState, SectionHeader } from "@/components/ui/design-system";
 import type { TimelineEntry } from "@/lib/traceability/timeline";
+import { withOrigin, type Origin } from "@/lib/navigation/back-link";
 
 const DATE_FORMATTER = new Intl.DateTimeFormat("es-AR", {
   dateStyle: "short",
@@ -27,9 +28,12 @@ export function EventTimeline({
   title = "Línea de tiempo",
   description = "Todo lo que pasó con la mercadería, en orden cronológico. Horarios de Argentina.",
   action,
+  palletOrigin,
 }: {
   entries: TimelineEntry[];
   showPallet?: boolean;
+  /** Con showPallet: a dónde vuelve la ficha del pallet que se abre desde un evento (`?desde=`). */
+  palletOrigin?: Origin;
   title?: string;
   description?: string;
   action?: React.ReactNode;
@@ -53,7 +57,7 @@ export function EventTimeline({
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--ink-3)]">
                   <span>{entry.actor ? `Por ${entry.actor}` : entry.eventType === "pallet_created" ? "Alta en TrazFlow" : "Sin usuario registrado"}</span>
                   {showPallet && entry.palletCode && (
-                    <Link href={`/dashboard/traceability?qr=${encodeURIComponent(entry.palletCode)}`} className="table-action font-mono">
+                    <Link href={withOrigin(`/dashboard/traceability?qr=${encodeURIComponent(entry.palletCode)}`, palletOrigin)} className="table-action font-mono">
                       {entry.palletCode}
                     </Link>
                   )}

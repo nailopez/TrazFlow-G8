@@ -74,7 +74,7 @@ export function DeliveryReceiptUpload({ orderId, companyId, receipts, canAttach 
     {message && <InlineAlert variant={message.ok ? "success" : "danger"}>{message.text}</InlineAlert>}
     {full && <p className="text-sm text-[var(--ink-3)]">Llegaste al máximo de {DELIVERY_RECEIPTS_MAX_PER_ORDER} archivos por entrega.</p>}
 
-    {receipts.length > 0 && <ul className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-white px-4">
+    {receipts.length > 0 && <ul className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4">
       {receipts.map((receipt) => <li key={receipt.id} className="flex items-center gap-3 py-3">
         <Badge tone="success">{receipt.contentType === "application/pdf" ? "PDF" : "Foto"}</Badge>
         <span className="min-w-0 flex-1 truncate text-sm">{receipt.fileName}</span>

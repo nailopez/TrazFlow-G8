@@ -63,6 +63,7 @@ function harness() {
     if (name.endsWith("qr-scanner")) return { QrScanner: "scanner" };
     if (name.endsWith("pallet-scan-details")) return { PalletScanDetails: "pallet-scan-details" };
     if (name === "@/lib/warehouses/types") return require("../../lib/warehouses/types.ts");
+    if (name === "@/lib/navigation/back-link") return require("../../lib/navigation/back-link.ts");
     return require(name);
   }, compiled, compiled.exports);
   const props: Omit<Parameters<typeof PalletMoveForm>[0], "counts"> = {

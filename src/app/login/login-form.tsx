@@ -61,7 +61,7 @@ export function LoginForm({ next }: { next?: string }) {
   return (
     <form action={handleSubmit} className="space-y-6" aria-busy={isPending}>
       <div>
-        <label htmlFor="email" className="block text-sm font-semibold text-stone-600">
+        <label htmlFor="email" className="auth-label">
           Email
         </label>
         <div className="mt-1">
@@ -83,7 +83,7 @@ export function LoginForm({ next }: { next?: string }) {
       </div>
 
       <div>
-        <label htmlFor="password" className="block text-sm font-semibold text-stone-600">
+        <label htmlFor="password" className="auth-label">
           Contraseña
         </label>
         <div className="mt-1">
@@ -101,7 +101,7 @@ export function LoginForm({ next }: { next?: string }) {
           />
         </div>
         <p className="mt-2 text-right text-sm">
-          <Link href="/forgot-password" className="font-semibold underline underline-offset-2">¿Olvidaste tu contraseña?</Link>
+          <Link href="/forgot-password" className="auth-link">¿Olvidaste tu contraseña?</Link>
         </p>
       </div>
 
@@ -110,7 +110,7 @@ export function LoginForm({ next }: { next?: string }) {
       <button type="submit" className="button-primary w-full" disabled={isPending} aria-busy={isPending}>
         {isPending ? "Ingresando…" : "Ingresar"}
       </button>
-      <button type="button" className="w-full text-sm font-semibold underline underline-offset-2" disabled={isPending} onClick={() => setEmailOtp(true)}>
+      <button type="button" className="auth-text-button w-full" disabled={isPending} onClick={() => setEmailOtp(true)}>
         Ingresar con código por correo
       </button>
     </form>

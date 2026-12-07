@@ -2,10 +2,10 @@ import { orderSteps, type OrderStepState } from "@/lib/orders/display";
 import type { OrderStatus } from "@/lib/types";
 
 const DOT: Record<OrderStepState, string> = {
-  done: "border-[var(--success)] bg-[var(--success)] text-white",
-  current: "border-[var(--brand)] bg-[var(--brand)] text-white ring-4 ring-[var(--brand-soft)]",
-  warning: "border-[var(--caution)] bg-[var(--caution)] text-white ring-4 ring-[var(--caution-soft)]",
-  upcoming: "border-[var(--line-strong)] bg-white text-[var(--ink-3)]",
+  done: "border-[var(--success)] bg-[var(--success)] text-[var(--on-fill)]",
+  current: "border-[var(--brand)] bg-[var(--brand)] text-[var(--on-fill)] ring-4 ring-[var(--brand-soft)]",
+  warning: "border-[var(--caution)] bg-[var(--caution)] text-[var(--on-fill)] ring-4 ring-[var(--caution-soft)]",
+  upcoming: "border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-3)]",
 };
 
 const LABEL: Record<OrderStepState, string> = {

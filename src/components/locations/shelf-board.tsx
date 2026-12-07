@@ -6,6 +6,7 @@ import { placesLabel } from "@/lib/locations/shelves";
 import { formatLocationCoordinates } from "@/lib/locations/format";
 import type { WarehouseLayout } from "@/lib/warehouses/layout";
 import { LocationQr } from "./location-qr";
+import { withOrigin } from "@/lib/navigation/back-link";
 
 const LEGEND = [
   ["empty", "Libre"], ["available", "Con lugar"], ["almost", "Casi completa"], ["full", "Completa"], ["over", "Excedida"], ["nocap", "Sin capacidad"],
@@ -119,7 +120,7 @@ export function PositionDetail({ position, warehouseName, layout, canMove, canEd
             <span className="code ubi-pallet-code">{pallet.qrCode}</span>
             <span className="ubi-pallet-product">{pallet.productName}{pallet.batchNumber ? ` · Lote ${pallet.batchNumber}` : ""}</span>
           </span>
-          <Link className="table-action" href={`/dashboard/traceability?qr=${encodeURIComponent(pallet.qrCode)}`} aria-label={`Ver trazabilidad del pallet ${pallet.qrCode}`}>Ficha</Link>
+          <Link className="table-action" href={withOrigin(`/dashboard/traceability?qr=${encodeURIComponent(pallet.qrCode)}`, `ubicaciones:${location.warehouse_code}`)} aria-label={`Ver trazabilidad del pallet ${pallet.qrCode}`}>Ficha</Link>
         </li>)}
       </ul>}
     </div>

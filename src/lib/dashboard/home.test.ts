@@ -61,7 +61,7 @@ test("los vencimientos se agrupan por día, lote y producto, y solo los del rang
   assert.equal(events.length, 2);
   const first = events.find((event) => event.detail.startsWith("Lote L / 1"))!;
   assert.equal(first.detail, "Lote L / 1 · 2 registros con stock");
-  assert.equal(first.href, "/dashboard/traceability?view=lotes&lote=L%20%2F%201");
+  assert.equal(first.href, "/dashboard/traceability?view=lotes&lote=L%20%2F%201&desde=inicio");
   const sorted = sortAgenda([
     { id: "c", kind: "forecast", date: "2026-12-10", title: "Z", detail: "" },
     { id: "b", kind: "dispatch", date: "2026-12-10", title: "Y", detail: "" },

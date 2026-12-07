@@ -1,5 +1,6 @@
 import type { RowAction } from "@/components/ui/row-actions-menu";
 import type { OrderStatus } from "@/lib/types";
+import { withOrigin } from "@/lib/navigation/back-link";
 
 /** Estados con despacho confirmado: desde ahí la orden tiene remito (TRZ-51). */
 const DISPATCHED: OrderStatus[] = ["confirmed", "delivered", "delivered_with_discrepancy"];
@@ -24,7 +25,7 @@ export function orderRowActions(
   actions.push(order.palletIds.length
     ? {
         label: order.palletIds.length > MAX_LABELS ? `Imprimir etiquetas (primeros ${MAX_LABELS})` : "Imprimir etiquetas",
-        href: `/dashboard/pallets/print?ids=${order.palletIds.slice(0, MAX_LABELS).join(",")}`,
+        href: withOrigin(`/dashboard/pallets/print?ids=${order.palletIds.slice(0, MAX_LABELS).join(",")}`, "ordenes"),
       }
     : { label: "Imprimir etiquetas", disabledReason: noPallets });
   actions.push(order.palletIds.length

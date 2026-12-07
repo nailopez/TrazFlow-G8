@@ -5,6 +5,7 @@ import { TimelineExportActions } from "@/components/traceability/timeline-export
 import { EmptyState, Facts, Panel, PalletStatusBadge, SectionHeader } from "@/components/ui/design-system";
 import type { TimelineEntry } from "@/lib/traceability/timeline";
 import type { LotTraceability as LotTraceabilityData } from "@/lib/traceability/types";
+import { withOrigin } from "@/lib/navigation/back-link";
 
 const DATE_FORMATTER = new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeZone: "UTC" });
 
@@ -41,7 +42,7 @@ export function LotTraceability({ lots, timelines }: LotTraceabilityProps) {
                 <ul className="panel divide-y divide-[var(--line)] text-[13px]">
                   {lot.pallets.map(({ pallet }) => (
                     <li key={pallet.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2">
-                      <Link href={`/dashboard/traceability?qr=${encodeURIComponent(pallet.qrCode)}`} className="table-action code min-w-0 break-all">
+                      <Link href={withOrigin(`/dashboard/traceability?qr=${encodeURIComponent(pallet.qrCode)}`, `lote:${lot.batchNumber}`)} className="table-action code min-w-0 break-all">
                         {pallet.qrCode}
                       </Link>
                       <div className="flex flex-wrap items-center gap-3">
@@ -55,6 +56,7 @@ export function LotTraceability({ lots, timelines }: LotTraceabilityProps) {
               <EventTimeline
                 entries={timelines[lot.batchId] ?? []}
                 showPallet
+                palletOrigin={`lote:${lot.batchNumber}`}
                 description="Eventos de todos los pallets del lote, en orden cronológico. Horarios de Argentina."
                 action={<TimelineExportActions excelHref={`/dashboard/traceability/export?lote=${encodeURIComponent(lot.batchNumber)}`} />}
               />

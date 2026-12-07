@@ -15,6 +15,7 @@ import { RowActionsMenu, type RowAction } from "@/components/ui/row-actions-menu
 import { deletePallet, updatePallet, type UpdatePalletState } from "@/lib/pallets/actions";
 import { quantityStep } from "@/lib/pallets/units";
 import type { ExistingProduct, PalletWithHistory, ProductBatch } from "@/lib/types";
+import { withOrigin, type Origin } from "@/lib/navigation/back-link";
 
 const INITIAL_STATE: UpdatePalletState = { error: null, success: null };
 
@@ -28,6 +29,7 @@ export function PalletRowActions({
   existingBatches,
   existingProducts,
   erpManaged = false,
+  origin,
 }: {
   pallet: PalletWithHistory;
   existingBatches: ProductBatch[];
@@ -37,6 +39,8 @@ export function PalletRowActions({
    * Los heredados de saldos del ERP y los de lotes manuales no se editan.
    */
   erpManaged?: boolean;
+  /** Pantalla desde la que se abre el menú: la ficha y la impresión vuelven ahí (`?desde=`). */
+  origin?: Origin;
 }) {
   // Asociado a una orden en borrador (TRZ-100): solo la cantidad, también sin ERP.
   const isAssigned = pallet.status === "assigned";
@@ -69,9 +73,9 @@ export function PalletRowActions({
   const mayEdit = allowEdit && (pallet.status === "in_warehouse" || isAssigned);
 
   const actions: RowAction[] = [
-    { label: "Ver trazabilidad", href: `/dashboard/traceability?qr=${encodeURIComponent(pallet.qrCode)}` },
+    { label: "Ver trazabilidad", href: withOrigin(`/dashboard/traceability?qr=${encodeURIComponent(pallet.qrCode)}`, origin) },
     { label: "Ver QR", onSelect: () => setQrOpen(true) },
-    { label: "Imprimir etiqueta", href: `/dashboard/pallets/print?ids=${pallet.id}` },
+    { label: "Imprimir etiqueta", href: withOrigin(`/dashboard/pallets/print?ids=${pallet.id}`, origin) },
     ...(mayEdit ? [{ label: "Editar", onSelect: openEdit }] : []),
     mayDelete
       ? { label: "Eliminar", danger: true, onSelect: () => { setDeleteState(null); setDeleteOpen(true); } }

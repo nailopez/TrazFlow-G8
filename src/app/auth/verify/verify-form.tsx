@@ -45,8 +45,8 @@ export function VerifyForm({ destination, onVerified }: { destination: string; o
     } catch { setError("No pudimos verificar el código. Revisalo o volvé a iniciar sesión si venció tu sesión."); locked.current = false; setPending(false); }
   }
   return <form onSubmit={submit} className="space-y-4" aria-busy={pending || loading}>
-    {factors.length > 1 && <div><label htmlFor="factor" className="text-sm font-semibold">Aplicación autenticadora</label><select id="factor" className="form-control mt-1" value={factorId} onChange={e => setFactorId(e.target.value)} disabled={pending}>{factors.map((f, i) => <option key={f.id} value={f.id}>{f.friendly_name || `Autenticador ${i + 1}`}</option>)}</select></div>}
-    <div><label htmlFor="mfa-code" className="text-sm font-semibold">Código de verificación</label><input id="mfa-code" className="form-control mt-1" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={pending || loading} /></div>
+    {factors.length > 1 && <div><label htmlFor="factor" className="auth-label">Aplicación autenticadora</label><select id="factor" className="form-control mt-1" value={factorId} onChange={e => setFactorId(e.target.value)} disabled={pending}>{factors.map((f, i) => <option key={f.id} value={f.id}>{f.friendly_name || `Autenticador ${i + 1}`}</option>)}</select></div>}
+    <div><label htmlFor="mfa-code" className="auth-label">Código de verificación</label><input id="mfa-code" className="form-control mt-1" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={pending || loading} /></div>
     {error && <InlineAlert variant="danger">{error}</InlineAlert>}
     <button className="button-primary w-full" disabled={loading || pending || !factorId || code.length !== 6}>{pending ? "Verificando…" : "Verificar"}</button>
   </form>;

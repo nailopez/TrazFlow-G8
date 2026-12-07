@@ -15,21 +15,21 @@ export default async function RegisterPage({
   const companies = await getRegistrationCompanies();
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-stone-50 px-5 py-12 sm:px-8">
+    <main className="flex min-h-dvh items-center justify-center bg-[var(--canvas)] px-5 py-12 sm:px-8">
       <div className="w-full max-w-md space-y-8">
         <div className="text-center">
           <div className="mb-5 flex justify-center"><BrandLogo /></div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-950">Crear cuenta</h1>
-          <p className="mt-2 text-sm text-stone-500">Sumate a tu empresa o dala de alta en TrazFlow</p>
+          <h1 className="auth-title">Crear cuenta</h1>
+          <p className="mt-2 text-sm text-[var(--ink-3)]">Sumate a tu empresa o dala de alta en TrazFlow</p>
         </div>
 
         <div className="surface p-6 sm:p-8">
           <RegisterWizard companies={companies ?? []} error={error} />
         </div>
 
-        <p className="text-center text-sm text-stone-500">
+        <p className="text-center text-sm text-[var(--ink-3)]">
           ¿Ya tenés cuenta?{" "}
-          <Link href="/login" className="font-semibold text-slate-950 underline underline-offset-2">Ingresá</Link>
+          <Link href="/login" className="auth-link">Ingresá</Link>
         </p>
       </div>
     </main>

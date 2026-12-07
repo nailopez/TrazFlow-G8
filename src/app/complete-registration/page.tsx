@@ -74,23 +74,23 @@ export default async function CompleteRegistrationPage({ searchParams }: {
     ? String(user.user_metadata.plan_code) : "";
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-stone-50 px-5 py-12 sm:px-8">
+    <main className="flex min-h-dvh items-center justify-center bg-[var(--canvas)] px-5 py-12 sm:px-8">
       <div className="w-full max-w-md space-y-8">
         <div className="text-center">
           <div className="mb-5 flex justify-center"><BrandLogo /></div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-950">{mode === "new" ? "Dá de alta tu empresa" : resubmit ? "Enviá una nueva solicitud" : "Completá tu solicitud"}</h1>
-          <p className="mt-2 text-sm text-stone-500">{mode === "new"
+          <h1 className="auth-title">{mode === "new" ? "Dá de alta tu empresa" : resubmit ? "Enviá una nueva solicitud" : "Completá tu solicitud"}</h1>
+          <p className="mt-2 text-sm text-[var(--ink-3)]">{mode === "new"
             ? "Revisá los datos de la empresa y elegí un plan. Vas a quedar como responsable logístico."
             : "Revisá la empresa y el rol que querés solicitar."}</p>
         </div>
         <section className="surface space-y-6 p-6 sm:p-8">
-          <p className="break-words text-sm text-stone-500">{user.email}</p>
+          <p className="break-words text-sm text-[var(--ink-3)]">{user.email}</p>
           {failed ? <p role="alert" className="feedback feedback-danger">No pudimos cargar los datos. Volvé a intentar.</p>
             : mode === "new" ? (
               <form action={createCompanyRegistration} className="space-y-6">
-                {request?.status === "rejected" && <p className="text-sm text-stone-600">Tu solicitud anterior fue rechazada. Podés dar de alta tu propia empresa.</p>}
+                {request?.status === "rejected" && <p className="text-sm text-[var(--ink-2)]">Tu solicitud anterior fue rechazada. Podés dar de alta tu propia empresa.</p>}
                 <div>
-                  <label htmlFor="name" className="block text-sm font-semibold text-stone-600">Tu nombre completo</label>
+                  <label htmlFor="name" className="auth-label">Tu nombre completo</label>
                   <input id="name" name="name" autoComplete="name" required maxLength={NAME_MAX_LENGTH}
                     defaultValue={name ?? ""} className="form-control mt-1" />
                 </div>
@@ -103,10 +103,10 @@ export default async function CompleteRegistrationPage({ searchParams }: {
               </form>
             ) : (
               <form action={resubmit ? resubmitAccessRequest : completeRegistration} className="space-y-6">
-                {resubmit && <p className="text-sm text-stone-600">Tu solicitud anterior fue rechazada. Elegí otra vez la empresa y el rol.</p>}
-                {existing && <p className="text-sm text-stone-600">Tu solicitud ya existe. Completá únicamente tu nombre para que puedan aprobarla.</p>}
+                {resubmit && <p className="text-sm text-[var(--ink-2)]">Tu solicitud anterior fue rechazada. Elegí otra vez la empresa y el rol.</p>}
+                {existing && <p className="text-sm text-[var(--ink-2)]">Tu solicitud ya existe. Completá únicamente tu nombre para que puedan aprobarla.</p>}
                 <div>
-                  <label htmlFor="name" className="block text-sm font-semibold text-stone-600">Nombre completo</label>
+                  <label htmlFor="name" className="auth-label">Nombre completo</label>
                   <input id="name" name="name" autoComplete="name" required maxLength={NAME_MAX_LENGTH}
                     defaultValue={name ?? ""} className="form-control mt-1" />
                 </div>
@@ -121,10 +121,10 @@ export default async function CompleteRegistrationPage({ searchParams }: {
               </form>
             )}
           {canCreateCompany && (mode === "new"
-            ? request === null && <p className="text-sm text-stone-600">¿Tu empresa ya usa TrazFlow?{" "}
-              <Link href="/complete-registration?mode=join" className="font-semibold text-slate-950 underline underline-offset-2">Sumarme a una empresa</Link></p>
-            : <p className="text-sm text-stone-600">¿Tu empresa todavía no usa TrazFlow?{" "}
-              <Link href="/complete-registration?mode=new" className="font-semibold text-slate-950 underline underline-offset-2">Dar de alta mi empresa</Link></p>)}
+            ? request === null && <p className="text-sm text-[var(--ink-2)]">¿Tu empresa ya usa TrazFlow?{" "}
+              <Link href="/complete-registration?mode=join" className="auth-link">Sumarme a una empresa</Link></p>
+            : <p className="text-sm text-[var(--ink-2)]">¿Tu empresa todavía no usa TrazFlow?{" "}
+              <Link href="/complete-registration?mode=new" className="auth-link">Dar de alta mi empresa</Link></p>)}
           <div className="flex flex-wrap gap-3">
             {resubmit && <Link href="/access-status" className="button-secondary">Volver</Link>}
             {failed && <a href={params.mode === "resubmit" ? "/complete-registration?mode=resubmit" : "/complete-registration"} className="button-secondary">Reintentar</a>}
@@ -140,18 +140,18 @@ function PlanOptions({ plans, planCode }: { plans: SignupPlan[]; planCode: strin
   if (plans.length === 0) return <p className="feedback feedback-warning">No hay planes disponibles para el alta en este momento.</p>;
   return (
     <fieldset className="space-y-3">
-      <legend className="text-sm font-semibold text-stone-600">Plan</legend>
+      <legend className="auth-label">Plan</legend>
       {plans.map((plan, index) => (
-        <label key={plan.code} className="surface flex cursor-pointer gap-3 p-4 has-[:checked]:border-sky-600 has-[:checked]:ring-1 has-[:checked]:ring-sky-600">
+        <label key={plan.code} className="surface auth-choice flex cursor-pointer gap-3 p-4">
           <input type="radio" name="planCode" value={plan.code} required defaultChecked={planCode ? plan.code === planCode : index === 0}
             className="mt-1" />
           <span className="min-w-0">
-            <span className="block font-bold text-stone-950">{plan.name} · {formatPlanPrice(plan.monthlyPriceCents, plan.currency)}<span className="font-normal text-stone-500"> / mes</span></span>
-            <span className="mt-1 block text-sm text-stone-600">{operatorLimitLabel(plan.maxOperators)} · {palletLimitLabel(plan.maxPalletsPerMonth)}</span>
+            <span className="block font-bold text-[var(--ink)]">{plan.name} · {formatPlanPrice(plan.monthlyPriceCents, plan.currency)}<span className="font-normal text-[var(--ink-3)]"> / mes</span></span>
+            <span className="mt-1 block text-sm text-[var(--ink-2)]">{operatorLimitLabel(plan.maxOperators)} · {palletLimitLabel(plan.maxPalletsPerMonth)}</span>
           </span>
         </label>
       ))}
-      <p className="text-xs leading-relaxed text-stone-500">
+      <p className="text-xs leading-relaxed text-[var(--ink-3)]">
         Podés cambiar de plan después desde «Tu cuenta». Para Enterprise, comunicate con el equipo comercial.
       </p>
     </fieldset>

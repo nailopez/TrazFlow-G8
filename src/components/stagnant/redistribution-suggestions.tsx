@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { EmptyState, InlineAlert, SectionHeader, StatusBadge, TableShell } from "@/components/ui/design-system";
 import type { RedistributionSuggestion } from "@/lib/redistribution/suggest";
+import { withOrigin } from "@/lib/navigation/back-link";
 
 const NUMBER_FORMATTER = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 });
 
@@ -52,7 +53,7 @@ export function RedistributionSuggestions({
                     <ul className="space-y-1">
                       {suggestion.pallets.map((pallet) => (
                         <li key={pallet.id}>
-                          <Link href={`/dashboard/traceability?qr=${encodeURIComponent(pallet.qrCode)}`} className="table-action font-mono">{pallet.qrCode}</Link>
+                          <Link href={withOrigin(`/dashboard/traceability?qr=${encodeURIComponent(pallet.qrCode)}`, "inmovilizada")} className="table-action font-mono">{pallet.qrCode}</Link>
                         </li>
                       ))}
                     </ul>

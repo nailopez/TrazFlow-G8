@@ -76,7 +76,7 @@ for (const width of [320, 390, 768, 1280]) {
     await page.getByRole("searchbox", { name: "Buscar posición o pallet" }).fill("pal-demo");
     const hints = page.getByRole("list", { name: "Pallets fuera de estas estanterías" });
     await expect(hints).toContainText("PAL-DEMO-001 está en Depósito central, sin posición");
-    await expect(hints.getByRole("link", { name: "Ver trazabilidad del pallet PAL-DEMO-001" })).toHaveAttribute("href", "/dashboard/traceability?qr=PAL-DEMO-001");
+    await expect(hints.getByRole("link", { name: "Ver trazabilidad del pallet PAL-DEMO-001" })).toHaveAttribute("href", "/dashboard/traceability?qr=PAL-DEMO-001&desde=ubicaciones%3ACENTRAL");
     await fitsViewport(page);
     await page.screenshot({ path: testInfo.outputPath(`ubicaciones-aviso-${width}.png`) });
   });
@@ -100,7 +100,7 @@ test("depósito llega desde Trazabilidad con el pallet y puede ubicarlo", async 
   const move = page.getByRole("dialog", { name: "Ubicar o mover pallet" });
   await expect(move).toBeVisible();
   await expect(move).toContainText("Ubicación actual:");
-  await expect(move.getByRole("link", { name: "Ver ficha e historial" })).toHaveAttribute("href", "/dashboard/traceability?qr=PAL-DEMO-001");
+  await expect(move.getByRole("link", { name: "Ver ficha e historial" })).toHaveAttribute("href", "/dashboard/traceability?qr=PAL-DEMO-001&desde=ubicaciones%3ACENTRAL");
   await expect(move).toContainText("Ubicación sugerida");
   await move.getByRole("button", { name: "Aceptar sugerencia" }).click();
   await expect(move).toContainText("Confirmar movimiento de PAL-DEMO-001");
