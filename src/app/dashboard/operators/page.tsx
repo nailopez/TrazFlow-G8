@@ -130,7 +130,7 @@ function AccessStatusIcon({ revoked }: { revoked: boolean }) {
   const label = revoked ? "Acceso revocado" : "Acceso activo";
   return (
     <span role="img" aria-label={label} title={label}
-      className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full text-white ${revoked ? "bg-[var(--critical)]" : "bg-[var(--success)]"}`}>
+      className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[var(--on-fill)] ${revoked ? "bg-[var(--critical)]" : "bg-[var(--success)]"}`}>
       <svg viewBox="0 0 20 20" aria-hidden="true" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         {revoked ? <path d="m6 6 8 8M14 6l-8 8" /> : <path d="m5 10.5 3.25 3.25L15 7" />}
       </svg>

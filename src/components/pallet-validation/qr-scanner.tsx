@@ -96,7 +96,7 @@ export function QrScanner({ disabled, onCancel, onScan, palletFormats = false, t
         ) : (
           <div className="space-y-3">
             {!cameraReady && <LoadingState label="Iniciando cámara…" />}
-            <div className="overflow-hidden rounded-md bg-black">
+            <div className="overflow-hidden rounded-md bg-[var(--ink)]">
             <video
               ref={videoRef}
               muted

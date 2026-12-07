@@ -51,7 +51,7 @@ export function LocationQr({ location, layout }: { location: WarehouseLocation; 
       {error && <p role="alert">No se pudo generar o imprimir el QR. Permití ventanas emergentes e intentá nuevamente.</p>}
       <div className="mx-auto w-fit max-w-full">
         <div ref={bandRef}><QrLabelBand kind="location" /></div>
-        <div ref={ref} className="bg-white" />
+        <div ref={ref} className="bg-[var(--qr-paper)]" />
       </div>
       <p className="mt-3 text-sm">{formatLocationCoordinates(location, layout)}</p>
     </Modal></>;

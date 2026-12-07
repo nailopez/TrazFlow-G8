@@ -11,7 +11,7 @@ export function ScanFeedback({ feedback }: { feedback: DeliveryFeedback }) {
   const style = STYLES[feedback.tone];
   return (
     <div role={feedback.tone === "danger" ? "alert" : "status"} className={`flex items-center gap-4 rounded-2xl border p-4 sm:p-5 ${style.box}`}>
-      <span aria-hidden="true" className={`grid size-12 shrink-0 place-items-center rounded-full text-white sm:size-14 ${style.icon}`}>
+      <span aria-hidden="true" className={`grid size-12 shrink-0 place-items-center rounded-full text-[var(--on-fill)] sm:size-14 ${style.icon}`}>
         <svg viewBox="0 0 24 24" className="size-7 fill-none stroke-current" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
           {feedback.tone === "success" ? <path d="m5 12 4.5 4.5L19 7" />
             : feedback.tone === "warning" ? <path d="M12 6v7M12 17.5v.01" />

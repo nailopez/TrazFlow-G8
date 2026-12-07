@@ -165,7 +165,7 @@ function PalletQrModal({ pallet, onClose }: { pallet: Pallet; onClose: () => voi
       {error && <InlineAlert variant="danger">No se pudo mostrar el QR. Cerrá e intentá nuevamente.</InlineAlert>}
       <div className="mx-auto mt-4 w-fit max-w-full">
         {!loading && !error && <QrLabelBand kind="pallet" />}
-        <div ref={imageRef} className="bg-white" />
+        <div ref={imageRef} className="bg-[var(--qr-paper)]" />
       </div>
       <p className="mt-3 break-all font-mono text-xs">{qrCode}</p>
     </Modal>

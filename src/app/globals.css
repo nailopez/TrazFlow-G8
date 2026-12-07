@@ -45,6 +45,8 @@
   --assigned: #6d28d9;
   --assigned-soft: #f5f3ff;
   --assigned-line: #ddd6fe;
+  --on-fill: #ffffff; /* texto e íconos sobre un relleno sólido de marca o de estado */
+  --qr-paper: #ffffff; /* fondo de los QR en pantalla: blanco puro siempre, para que el escáner los lea */
 
   /* Forma */
   --radius-ctl: 10px;
