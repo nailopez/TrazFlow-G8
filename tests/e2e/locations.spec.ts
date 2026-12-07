@@ -27,7 +27,7 @@ for (const width of [320, 390, 768, 1280]) {
     await expect(page.getByRole("heading", { name: "Ubicaciones", exact: true })).toBeVisible();
 
     // Cabecera de logística y acciones del depósito (conteo abierto en CENTRAL).
-    await expect(page.getByRole("link", { name: "Ver stock" })).toHaveAttribute("href", "/dashboard/inventory");
+    await expect(page.getByRole("navigation", { name: "Secciones de inventario" }).getByRole("link", { name: "Stock", exact: true })).toHaveAttribute("href", "/dashboard/inventory?deposito=CENTRAL");
     await expect(page.getByRole("link", { name: "Administrar depósitos" })).toHaveAttribute("href", "/dashboard/warehouses");
     await expect(page.getByRole("link", { name: "Retomar conteo" })).toHaveAttribute("href", "/dashboard/inventory/count?deposito=CENTRAL&desde=ubicaciones");
 
@@ -95,7 +95,7 @@ test("depósito llega desde Trazabilidad con el pallet y puede ubicarlo", async 
   await login(page, "deposito@trazflow.test");
   await page.goto("/dashboard/locations?pallet=30000000-0000-4000-8000-000000000001");
   await expect(page.getByRole("heading", { name: "Ubicaciones", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Ver stock" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Secciones de inventario" }).getByRole("link", { name: "Stock", exact: true })).toHaveCount(0);
 
   const move = page.getByRole("dialog", { name: "Ubicar o mover pallet" });
   await expect(move).toBeVisible();

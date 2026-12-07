@@ -1,6 +1,6 @@
 ﻿import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Boxes, Warehouse } from "lucide-react";
+import { Warehouse } from "lucide-react";
 import { requireUserProfile, hasRole } from "@/lib/auth/session";
 import { settle } from "@/lib/dashboard/queries";
 import { getCountingWarehouses } from "@/lib/inventory/queries";
@@ -28,10 +28,7 @@ export default async function LocationsPage({ searchParams }: { searchParams: Pr
   const palletParam = first(params.pallet);
   return <div className="app-page">
     <PageHeader title="Ubicaciones" description="Dónde está cada pallet en el depósito y cuánto lugar queda."
-      action={isLogistics ? <>
-        <Link href="/dashboard/inventory" className="button-secondary"><Boxes aria-hidden="true" />Ver stock</Link>
-        <Link href="/dashboard/warehouses" className="button-secondary"><Warehouse aria-hidden="true" />Administrar depósitos</Link>
-      </> : undefined} />
+      action={isLogistics ? <Link href="/dashboard/warehouses" className="button-secondary"><Warehouse aria-hidden="true" />Administrar depósitos</Link> : undefined} />
     <LocationsPanel locations={locations} pallets={pallets} warehouses={warehouses} layouts={layouts} locationIds={locationIds}
       companyId={profile.companyId} countingWarehouses={counting.ok ? counting.data : []}
       initialWarehouse={first(params.deposito)} initialPalletId={pallets.some((p) => p.id === palletParam) ? palletParam : ""}

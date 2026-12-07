@@ -75,12 +75,13 @@ test("menú: logística entra al conteo desde Stock o Ubicaciones; depósito con
   await expect(page.getByRole("link", { name: "Volver a Stock" })).toHaveAttribute("href", "/dashboard/inventory?deposito=CENTRAL");
   const nav = page.getByRole("navigation", { name: "Navegación principal" });
   await expect(nav.getByRole("link", { name: "Conteo de inventario" })).toHaveCount(0);
-  await expect(nav.getByRole("link", { name: "Stock" })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: /^Inventario/ })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: "Secciones de inventario" }).getByRole("link", { name: "Stock", exact: true })).toHaveAttribute("aria-current", "page");
 
   await page.context().clearCookies();
   await login(page, "deposito@trazflow.test");
   await page.goto("/dashboard/inventory/count?desde=stock");
   // Depósito no tiene Stock: no hay "Volver a Stock".
   await expect(page.getByRole("link", { name: "Volver a Stock" })).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link", { name: "Conteo de inventario" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: "Secciones de inventario" }).getByRole("link", { name: "Conteo de inventario" })).toHaveAttribute("aria-current", "page");
 });

@@ -5,10 +5,10 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import {
-  Bell, Boxes, CalendarClock, ChevronRight, ClipboardCheck, ClipboardList, Home, LogOut, MapPin, Menu, Package,
-  PackagePlus, Plug, Route, ScanLine, ShieldCheck, Tag, TriangleAlert, Truck, User, Users, X,
+  Bell, Boxes, Building2, ChevronRight, ClipboardList, Home, LogOut, Menu, User, X,
 } from "lucide-react";
 
+import { getDashboardNavigation } from "@/lib/dashboard-navigation";
 import { LogoutButton } from "@/components/logout-button";
 import { BrandLogo } from "@/components/brand-mark";
 import type { UserRole } from "@/lib/types";
@@ -54,39 +54,10 @@ export function DashboardSidebar({ role, companyPlan }: DashboardSidebarProps) {
   }, [menuOpen]);
 
   const closeMenu = () => dialogRef.current?.close();
-  const isOrders = pathname.startsWith("/dashboard/orders");
-  const traceabilityShowsLots = pathname.startsWith("/dashboard/traceability") && searchParams.get("view") === "lotes";
-  const isPallets = pathname.startsWith("/dashboard/pallets") || (pathname.startsWith("/dashboard/traceability") && !traceabilityShowsLots);
-  const isLots = pathname.startsWith("/dashboard/lots") || traceabilityShowsLots;
-  // El conteo cuelga de Stock para logística (llega desde Stock o Ubicaciones); depósito no tiene Stock y usa su propio ítem.
-  const isInventory = pathname.startsWith("/dashboard/inventory");
-  const isAlerts = pathname.startsWith("/dashboard/alerts");
-  const isStagnant = pathname.startsWith("/dashboard/stagnant");
-  const detailTitle = role === "warehouse_operator" ? "Confirmar despacho" : "Órdenes de despacho";
-
-  const links = role === "logistics_manager"
-    ? [
-        { href: "/dashboard", label: "Inicio", icon: <Home {...iconProps} />, active: pathname === "/dashboard" },
-        { href: "/dashboard/orders", label: "Órdenes de despacho", icon: <ClipboardList {...iconProps} />, active: isOrders },
-        { href: "/dashboard/next-orders", label: "Próximos pedidos", icon: <CalendarClock {...iconProps} />, active: pathname.startsWith("/dashboard/next-orders") },
-        { href: "/dashboard/trip-planning", label: "Planificación de viajes", icon: <Route {...iconProps} />, active: pathname.startsWith("/dashboard/trip-planning") },
-        { href: "/dashboard/inventory", label: "Stock", icon: <Boxes {...iconProps} />, active: isInventory },
-        { href: "/dashboard/alerts", label: "Alertas", icon: <Bell {...iconProps} />, active: isAlerts },
-        { href: "/dashboard/pallets", label: "Pallets", icon: <Package {...iconProps} />, active: isPallets },
-        { href: "/dashboard/lots", label: "Lotes", icon: <Tag {...iconProps} />, active: isLots },
-        { href: "/dashboard/stagnant", label: "Mercadería inmovilizada", icon: <TriangleAlert {...iconProps} />, active: isStagnant },
-        { href: "/dashboard/operators", label: "Operadores", icon: <Users {...iconProps} />, active: pathname.startsWith("/dashboard/operators") },
-        { href: "/dashboard/integrations", label: "Integración ERP", icon: <Plug {...iconProps} />, active: pathname.startsWith("/dashboard/integrations") },
-      ]
-    : role === "driver_operator"
-      ? [{ href: "/dashboard/deliveries", label: "Mis entregas", icon: <Truck {...iconProps} />, active: pathname.startsWith("/dashboard/deliveries") }]
-      : [{ href: "/dashboard", label: detailTitle, icon: <ScanLine {...iconProps} />, active: pathname === "/dashboard" || pathname.startsWith("/dashboard/orders/") }];
-
-  if (role === "warehouse_operator") links.push({ href: "/dashboard/pallets/armar", label: "Armar pallet", icon: <PackagePlus {...iconProps} />, active: pathname.startsWith("/dashboard/pallets/armar") });
-
-  if (role === "warehouse_operator") links.push({ href: "/dashboard/inventory/count", label: "Conteo de inventario", icon: <ClipboardCheck {...iconProps} />, active: pathname.startsWith("/dashboard/inventory/count") });
-
-  if (role !== "driver_operator") links.push({ href: "/dashboard/locations", label: "Ubicaciones", icon: <MapPin {...iconProps} />, active: pathname.startsWith("/dashboard/locations") });
+  const areas = getDashboardNavigation(role, pathname, searchParams);
+  const accountArea = areas.find((area) => area.id === "account")!;
+  const icons = { home: <Home {...iconProps} />, dispatch: <ClipboardList {...iconProps} />, inventory: <Boxes {...iconProps} />, monitoring: <Bell {...iconProps} />, company: <Building2 {...iconProps} />, account: <User {...iconProps} /> };
+  const links = areas.filter((area) => area.id !== "account");
 
   const navigation = (
     <nav className="nav" aria-label="Navegación principal">
@@ -95,8 +66,8 @@ export function DashboardSidebar({ role, companyPlan }: DashboardSidebarProps) {
         {links.map((link) => (
           <li key={link.href}>
             <Link href={link.href} onNavigate={closeMenu} aria-current={link.active ? "page" : undefined} className="nav-item">
-              <span className="nav-icon">{link.icon}</span>
-              <span>{link.label}</span>
+              <span className="nav-icon">{icons[link.id]}</span>
+              <span className="nav-copy"><span>{link.label}</span><span className="nav-description">{link.description}</span></span>
             </Link>
           </li>
         ))}
@@ -107,25 +78,18 @@ export function DashboardSidebar({ role, companyPlan }: DashboardSidebarProps) {
   const account = (
     <div className="account-foot">
       <p className="nav-kicker account-kicker">Tu cuenta</p>
-      {role === "logistics_manager" ? <Link href="/dashboard/account" onNavigate={closeMenu}
-        aria-current={pathname.startsWith("/dashboard/account") ? "page" : undefined}
-        aria-label="Tu cuenta: ver plan de la empresa" className="account-card">
+      <Link href={accountArea.href} onNavigate={closeMenu}
+        aria-current={accountArea.active ? "page" : undefined}
+        aria-label="Mi cuenta" className="account-card">
         <span className="account-avatar"><User aria-hidden="true" /></span>
         <span className="account-main">
-          <span className="account-role">{roleDetail.label}</span>
-          <span className="account-plan">{companyPlan?.available ? companyPlan.plan ? `Plan actual: ${companyPlan.plan.name}` : "Sin plan asignado" : "Plan no disponible"}</span>
-          <span className="account-cta">Cuenta y plan</span>
+          <span className="account-role">Mi cuenta</span>
+          <span className="account-plan">{roleDetail.label}{role === "logistics_manager" && companyPlan?.available && companyPlan.plan ? ` · Plan ${companyPlan.plan.name}` : ""}</span>
+          <span className="account-cta">{accountArea.description}</span>
         </span>
         <ChevronRight className="account-chevron" aria-hidden="true" />
-      </Link> : <div className="account-card account-card-static">
-        <span className="account-avatar"><User aria-hidden="true" /></span>
-        <span className="account-main">
-          <span className="account-role">{roleDetail.label}</span>
-          <span className="account-plan">Rol activo</span>
-        </span>
-      </div>}
+      </Link>
       <div className="account-links">
-        <Link href="/dashboard/security" onNavigate={closeMenu} aria-current={pathname === "/dashboard/security" ? "page" : undefined} className="account-action"><ShieldCheck aria-hidden="true" /> Seguridad personal</Link>
         <LogoutButton className="account-action">
           <LogOut aria-hidden="true" /> Cerrar sesión
         </LogoutButton>
@@ -147,8 +111,8 @@ export function DashboardSidebar({ role, companyPlan }: DashboardSidebarProps) {
         <div className="flex h-[76px] shrink-0 items-center border-b border-[var(--line)] px-6">
           <Link href="/dashboard" aria-label="TrazFlow, inicio" className="rounded-lg"><BrandLogo /></Link>
         </div>
-        <div className="flex min-h-0 flex-1 flex-col">
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{navigation}</div>
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+          <div className="flex-1">{navigation}</div>
           {account}
         </div>
       </aside>
@@ -164,8 +128,8 @@ export function DashboardSidebar({ role, companyPlan }: DashboardSidebarProps) {
             </button>
           </div>
           <h2 id="dashboard-menu-title" className="sr-only">Menú de navegación de TrazFlow</h2>
-          <div className="flex min-h-0 flex-1 flex-col">
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{navigation}</div>
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+            <div className="flex-1">{navigation}</div>
             {account}
           </div>
         </div>

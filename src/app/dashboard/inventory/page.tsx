@@ -51,10 +51,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   return (
     <div className="app-page">
       <PageHeader title="Stock" description="Lo que hay hoy en cada depósito: tocá uno para ver sus pallets, buscarlos y filtrarlos."
-        action={<>
-          <Link href="/dashboard/locations" className="button-secondary">Ver ubicaciones</Link>
-          <Link href="/dashboard/inventory/import" className="button-secondary">Importar desde Excel</Link>
-        </>} />
+        action={<Link href="/dashboard/inventory/import" className="button-secondary">Importar desde Excel</Link>} />
       <StockBoard warehouses={cards} pallets={stock} actions={actions} initialSearch={first(params.search)}
         initialWarehouse={deposito === "sin-deposito" ? NO_WAREHOUSE : deposito || null} />
     </div>
