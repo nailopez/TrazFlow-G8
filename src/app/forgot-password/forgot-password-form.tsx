@@ -13,7 +13,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type Step = "email" | "code" | "mfa" | "password" | "sessions";
 
-const linkButton = "w-full text-sm font-semibold underline underline-offset-2";
+const linkButton = "auth-text-button w-full";
 const unexpectedMessage = "Algo salió mal. Revisá tu conexión e intentá nuevamente.";
 
 /**
@@ -140,7 +140,7 @@ export function ForgotPasswordForm() {
   </>;
 
   if (step === "mfa") return <div className="space-y-6">
-    <p className="text-sm text-stone-600">Tu cuenta usa verificación en dos pasos. Ingresá el código de seis dígitos de tu aplicación autenticadora.</p>
+    <p className="text-sm text-[var(--ink-2)]">Tu cuenta usa verificación en dos pasos. Ingresá el código de seis dígitos de tu aplicación autenticadora.</p>
     {feedback}
     <VerifyForm destination="/forgot-password" onVerified={() => { setError(null); setStep("password"); }} />
     <button type="button" className={linkButton} disabled={pending} onClick={cancel}>Cancelar</button>
@@ -156,14 +156,14 @@ export function ForgotPasswordForm() {
   </div>;
 
   if (step === "password") return <form action={changePassword} className="space-y-6" aria-busy={pending}>
-    <p className="text-sm text-stone-600">Elegí una contraseña nueva. Al guardarla se van a cerrar todas tus sesiones.</p>
+    <p className="text-sm text-[var(--ink-2)]">Elegí una contraseña nueva. Al guardarla se van a cerrar todas tus sesiones.</p>
     <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
     <div>
-      <label htmlFor="new-password" className="block text-sm font-semibold text-stone-600">Contraseña nueva</label>
+      <label htmlFor="new-password" className="auth-label">Contraseña nueva</label>
       <input id="new-password" type="password" autoComplete="new-password" placeholder="Mínimo 8 caracteres" required disabled={pending} value={password} onChange={event => setPassword(event.target.value)} className="form-control mt-1" />
     </div>
     <div>
-      <label htmlFor="repeat-password" className="block text-sm font-semibold text-stone-600">Repetí la contraseña</label>
+      <label htmlFor="repeat-password" className="auth-label">Repetí la contraseña</label>
       <input id="repeat-password" type="password" autoComplete="new-password" required disabled={pending} value={repeated} onChange={event => setRepeated(event.target.value)} className="form-control mt-1" />
     </div>
     {feedback}
@@ -173,14 +173,14 @@ export function ForgotPasswordForm() {
 
   const sent = step === "code";
   return <form action={sent ? verifyCode : sendCode} className="space-y-6" aria-busy={pending}>
-    {!sent && <p className="text-sm text-stone-600">Escribí tu email y te mandamos un código de seis dígitos.</p>}
+    {!sent && <p className="text-sm text-[var(--ink-2)]">Escribí tu email y te mandamos un código de seis dígitos.</p>}
     {!sent && hasSession && <InlineAlert variant="info">Ya hay una sesión abierta en este navegador. Para cambiar la contraseña necesitás un código; al usarlo, se reemplaza esa sesión.</InlineAlert>}
     <div>
-      <label htmlFor="recovery-email" className="block text-sm font-semibold text-stone-600">Email</label>
+      <label htmlFor="recovery-email" className="auth-label">Email</label>
       <input id="recovery-email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required disabled={pending || sent} value={email} onChange={event => setEmail(event.target.value)} placeholder="nombre@empresa.com" className="form-control mt-1" />
     </div>
     {sent && <div>
-      <label htmlFor="recovery-code" className="block text-sm font-semibold text-stone-600">Código de recuperación</label>
+      <label htmlFor="recovery-code" className="auth-label">Código de recuperación</label>
       <input id="recovery-code" value={code} onChange={event => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={pending} className="form-control mt-1" />
     </div>}
     {feedback}

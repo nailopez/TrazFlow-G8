@@ -18,23 +18,23 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         ? "Contraseña cambiada. Cerramos todas tus sesiones: ingresá con la contraseña nueva."
         : null;
   return (
-    <main className="relative grid min-h-dvh overflow-hidden bg-stone-50 lg:grid-cols-[1.1fr_0.9fr]">
-      <section className="hidden bg-stone-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+    <main className="relative grid min-h-dvh overflow-hidden bg-[var(--canvas)] lg:grid-cols-[1.1fr_0.9fr]">
+      <section className="auth-hero hidden p-12 lg:flex lg:flex-col lg:justify-between">
         <BrandLogo inverse />
         <div className="max-w-lg">
           <p className="mb-4 text-sm font-bold tracking-[0.18em] text-[var(--brand-on-dark)]">TRAZABILIDAD LOGÍSTICA</p>
-          <h1 className="text-5xl font-bold leading-tight tracking-tight">Cada pallet, siempre bajo control.</h1>
-          <p className="mt-6 max-w-md text-lg leading-relaxed text-slate-300">Gestioná despachos y recepciones con visibilidad completa desde el depósito hasta la distribuidora.</p>
+          <h1 className="auth-hero-title">Cada pallet, siempre bajo control.</h1>
+          <p className="mt-6 max-w-md text-lg leading-relaxed auth-hero-text">Gestioná despachos y recepciones con visibilidad completa desde el depósito hasta la distribuidora.</p>
         </div>
-        <p className="text-sm text-slate-400">Control de inventario y movimientos en tiempo real.</p>
+        <p className="auth-hero-meta text-sm">Control de inventario y movimientos en tiempo real.</p>
       </section>
 
       <section className="flex min-h-screen items-center justify-center px-5 py-12 sm:px-8">
       <div className="w-full max-w-md space-y-8">
         <div className="text-center">
           <div className="mb-5 flex justify-center lg:hidden"><BrandLogo /></div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-950">Bienvenido a TrazFlow</h1>
-          <p className="mt-2 text-sm text-stone-500">
+          <h1 className="auth-title">Bienvenido a TrazFlow</h1>
+          <p className="mt-2 text-sm text-[var(--ink-3)]">
             Ingresá con tu cuenta para continuar
           </p>
         </div>
@@ -45,9 +45,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <LoginForm next={params.next} />
         </div>
 
-      <p className="text-center text-sm text-stone-500">
+      <p className="text-center text-sm text-[var(--ink-3)]">
         ¿No tenés cuenta?{" "}
-        <Link href="/register" className="font-semibold text-slate-950 underline underline-offset-2">
+        <Link href="/register" className="auth-link">
           Registrate
         </Link>
       </p>

@@ -41,22 +41,22 @@ export function RegisterWizard({ companies, error }: Props) {
       <input type="hidden" name="taxId" value={data.taxId} />
 
       <RegistrationFields>
-      <p className="text-xs font-semibold text-stone-500">Paso {step} de 2</p>
+      <p className="text-xs font-semibold text-[var(--ink-3)]">Paso {step} de 2</p>
 
       {step === 1 && (
         <>
           <div>
-            <label htmlFor="name" className="block text-sm font-semibold text-stone-600">Nombre completo</label>
+            <label htmlFor="name" className="auth-label">Nombre completo</label>
             <input id="name" autoComplete="name" required maxLength={NAME_MAX_LENGTH} value={data.name}
               onChange={set("name")} className="form-control mt-1" />
           </div>
           <div>
-            <label htmlFor="email" className="block text-sm font-semibold text-stone-600">Email</label>
+            <label htmlFor="email" className="auth-label">Email</label>
             <input id="email" type="email" autoComplete="email" value={data.email}
               onChange={set("email")} placeholder="nombre@empresa.com" className="form-control mt-1" />
           </div>
           <div>
-            <label htmlFor="password" className="block text-sm font-semibold text-stone-600">Contraseña</label>
+            <label htmlFor="password" className="auth-label">Contraseña</label>
             <input id="password" type="password" autoComplete="new-password" value={data.password}
               onChange={set("password")} placeholder="Mínimo 8 caracteres" className="form-control mt-1" />
           </div>
@@ -71,7 +71,7 @@ export function RegisterWizard({ companies, error }: Props) {
       {step === 2 && (
         <>
           <fieldset className="space-y-2">
-            <legend className="text-sm font-semibold text-stone-600">¿Cómo querés usar TrazFlow?</legend>
+            <legend className="auth-label">¿Cómo querés usar TrazFlow?</legend>
             <ModeOption mode="join" current={mode} onSelect={setMode} title="Sumarme a una empresa"
               description="Tu empresa ya usa TrazFlow: su responsable logístico aprueba tu acceso." />
             <ModeOption mode="new" current={mode} onSelect={setMode} title="Dar de alta mi empresa"
@@ -84,11 +84,11 @@ export function RegisterWizard({ companies, error }: Props) {
             <NewCompanyFields companyName={data.companyName} taxId={data.taxId} taxIdInvalid={taxIdInvalid}
               onCompanyNameChange={set("companyName")} onTaxIdChange={set("taxId")} />
           )}
-          <p className="text-sm text-stone-500">{mode === "join"
+          <p className="text-sm text-[var(--ink-3)]">{mode === "join"
             ? "Primero confirmarás tu email. Después de iniciar sesión podrás enviar la solicitud."
             : "Primero confirmarás tu email. Después de iniciar sesión vas a elegir el plan y crear la empresa."}</p>
           <div className="flex gap-3">
-            <button type="button" className="w-1/3 text-sm font-semibold text-stone-600 underline"
+            <button type="button" className="w-1/3 auth-label underline"
               onClick={() => setStep(1)}>Volver</button>
             <RegistrationSubmit disabled={!ready} />
           </div>
@@ -104,12 +104,12 @@ function ModeOption({ mode, current, onSelect, title, description }: {
   title: string; description: string;
 }) {
   return (
-    <label className="surface flex cursor-pointer gap-3 p-4 has-[:checked]:border-sky-600 has-[:checked]:ring-1 has-[:checked]:ring-sky-600">
+    <label className="surface auth-choice flex cursor-pointer gap-3 p-4">
       <input type="radio" name="registrationMode" value={mode} checked={current === mode}
         onChange={() => onSelect(mode)} className="mt-1" />
       <span className="min-w-0">
-        <span className="block font-semibold text-stone-950">{title}</span>
-        <span className="mt-1 block text-sm text-stone-600">{description}</span>
+        <span className="block font-semibold text-[var(--ink)]">{title}</span>
+        <span className="mt-1 block text-sm text-[var(--ink-2)]">{description}</span>
       </span>
     </label>
   );

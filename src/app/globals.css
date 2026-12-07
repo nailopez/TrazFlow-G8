@@ -1308,6 +1308,27 @@ a.account-card:hover, .account-card[aria-current="page"] { border-color: var(--b
 .import-stats dd[data-tone="success"] { color: var(--success); }
 .import-stats dd[data-tone="critical"] { color: var(--critical); }
 @media (max-width: 379px) { .import-stats { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Acceso (login, registro, recuperación, verificación y estado de acceso) ---------- */
+.auth-title { margin: 0; color: var(--ink); font-family: var(--font-display); font-size: clamp(1.625rem, 4vw, 1.875rem); font-weight: 600; letter-spacing: -0.022em; line-height: 1.15; text-wrap: balance; }
+.auth-title-sm { font-size: 1.375rem; }
+.auth-status-title { margin: 0; color: inherit; font-family: var(--font-display); font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.01em; }
+.auth-label { display: block; color: var(--ink-2); font-size: 0.8125rem; font-weight: 600; }
+.auth-link { color: var(--brand-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.auth-link:hover { color: var(--brand-fill-hover); }
+.auth-text-button { min-height: 2.25rem; border-radius: var(--radius-ctl); color: var(--ink-2); font-size: 0.875rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; transition: color var(--dur-fast) var(--ease); }
+.auth-text-button:hover:not(:disabled) { color: var(--ink); }
+.auth-text-button:disabled { cursor: not-allowed; opacity: 0.6; }
+.auth-choice { transition: border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease); }
+.auth-choice:hover { border-color: var(--line-strong); }
+.auth-choice:has(:checked) { border-color: var(--brand); background: var(--brand-soft); box-shadow: 0 0 0 1px var(--brand); }
+.auth-choice input { accent-color: var(--brand-fill); }
+.auth-hero { background: var(--ink); color: var(--surface); }
+.auth-hero-title { margin: 0; font-family: var(--font-display); font-size: 3rem; font-weight: 600; letter-spacing: -0.035em; line-height: 1.08; text-wrap: balance; }
+.auth-hero-text { color: color-mix(in srgb, var(--surface) 78%, var(--ink)); }
+.auth-hero-meta { color: color-mix(in srgb, var(--surface) 58%, var(--ink)); }
+@media (max-width: 767px), (pointer: coarse) { .auth-text-button { min-height: 2.75rem; } }
+@media (prefers-reduced-motion: reduce) { .auth-choice, .auth-text-button { transition: none; } }
 .plan-price, .plan-current-price { color: var(--ink); font-family: var(--font-display); font-size: 2rem; font-weight: 600; letter-spacing: -0.04em; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .plan-period { color: var(--ink-3); font-size: 0.875rem; font-weight: 400; letter-spacing: normal; }
 .plan-limits { display: grid; gap: 1rem; border-top: 1px solid var(--line); padding-top: 1.25rem; }
