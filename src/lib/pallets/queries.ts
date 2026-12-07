@@ -36,18 +36,25 @@ export async function getCompanyPallets(companyId: string): Promise<PalletWithHi
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("pallets")
-    .select(`${PALLET_SELECT}, traceability_events ( count )`)
+    .select(`${PALLET_SELECT}, traceability_events ( count ), last_event:traceability_events ( created_at )`)
     .eq("company_id", companyId)
-    .order("qr_code");
+    .order("qr_code")
+    // Solo el evento más reciente de cada pallet: alcanza para "Último movimiento" sin traer toda la historia.
+    .order("created_at", { referencedTable: "last_event", ascending: false })
+    .limit(1, { referencedTable: "last_event" });
 
   if (error) {
     throw new Error(`No se pudieron leer los pallets (${error.code}: ${error.message}).`, { cause: error });
   }
 
-  const rows = (data ?? []) as unknown as (RawPalletRow & { traceability_events: { count: number }[] | null })[];
+  const rows = (data ?? []) as unknown as (RawPalletRow & {
+    traceability_events: { count: number }[] | null;
+    last_event?: { created_at: string }[] | null;
+  })[];
   return (await attachPalletContents(supabase, rows)).map((row) => ({
     ...mapPalletRow(row),
     hasHistory: (row.traceability_events?.[0]?.count ?? 0) > 0,
+    lastEventAt: row.last_event?.[0]?.created_at ?? null,
   }));
 }
 

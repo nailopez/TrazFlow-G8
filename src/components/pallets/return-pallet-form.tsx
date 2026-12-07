@@ -7,17 +7,16 @@ import { Modal } from "@/components/ui/modal";
 import { InlineAlert } from "@/components/ui/design-system";
 import { returnPalletToWarehouse } from "@/lib/pallets/return-actions";
 
-export function ReturnPalletForm() {
+/** Diálogo "Reingresar pallet". Se monta al elegirlo en "Más acciones" de Pallets, así arranca siempre vacío. */
+export function ReturnPalletDialog({ onClose }: { onClose: () => void }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
   const [scanner, setScanner] = useState(false);
   const [code, setCode] = useState("");
   const [reason, setReason] = useState("");
   const [state, setState] = useState<{ error: string | null; success: string | null }>({ error: null, success: null });
   const [pending, startTransition] = useTransition();
   return <>
-    <button className="button-secondary" type="button" onClick={() => { setState({ error: null, success: null }); setCode(""); setReason(""); setOpen(true); }}>Reingresar pallet</button>
-    <Modal open={open} onClose={() => { if (!pending) setOpen(false); }} title="Reingresar pallet a depósito" busy={pending}
+    <Modal open onClose={() => { if (!pending) onClose(); }} title="Reingresar pallet a depósito" busy={pending}
       description="Registrá el pallet completo que vuelve al depósito original. Para reenviarlo, creá una nueva orden de despacho.">
       <form className="grid gap-4" onSubmit={(event) => {
         event.preventDefault();

@@ -9,6 +9,7 @@ import { LotField } from "@/components/pallets/lot-field";
 import { ProductField, type ProductSelection } from "@/components/pallets/product-field";
 
 import { useRef, useState, useTransition } from "react";
+import { Plus } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { formatStockQuantity, type ErpStockRow } from "@/lib/erp-stock/types";
 import { createPallet, type CreatePalletState } from "@/lib/pallets/actions";
@@ -80,7 +81,7 @@ export function NewPalletForm({
   return (
     <>
       <button type="button" className="button-primary" onClick={() => { setState(initialState); setIsDirty(false); setIsOpen(true); }}>
-        <span aria-hidden="true">+</span> {erpMode ? "Armar pallet" : "Nuevo pallet"}
+        <Plus aria-hidden="true" />{erpMode ? "Armar pallet" : "Nuevo pallet"}
       </button>
       <Modal open={isOpen} onClose={closeForm} title={erpMode ? "Armar pallet desde un lote del ERP" : "Registrar nuevo pallet"}
         description={erpMode

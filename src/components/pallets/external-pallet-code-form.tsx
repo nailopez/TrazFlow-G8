@@ -11,8 +11,14 @@ import type { Pallet } from "@/lib/types";
 
 type Association = { code_value: string; symbology: string | null };
 
-export function ExternalPalletCodeForm({ pallets }: { pallets: Pick<Pallet, "id" | "qrCode" | "productName">[] }) {
-  const [open, setOpen] = useState(false);
+/**
+ * Diálogo "Código físico del cliente": vincula la etiqueta del cliente con un pallet de TrazFlow. Se monta al
+ * elegirlo en "Más acciones" de Pallets, así arranca siempre sin pallet elegido.
+ */
+export function ExternalPalletCodeDialog({ pallets, onClose }: {
+  pallets: Pick<Pallet, "id" | "qrCode" | "productName">[];
+  onClose: () => void;
+}) {
   const [camera, setCamera] = useState(false);
   const [palletId, setPalletId] = useState("");
   const [association, setAssociation] = useState<Association | null>(null);
@@ -57,10 +63,7 @@ export function ExternalPalletCodeForm({ pallets }: { pallets: Pick<Pallet, "id"
   }
 
   return <>
-    <button type="button" className="button-secondary" onClick={() => { selectPallet(""); setOpen(true); }}>
-      Código físico del cliente
-    </button>
-    <Modal open={open && !camera} onClose={() => setOpen(false)} busy={pending} title="Código físico del cliente"
+    <Modal open={!camera} onClose={onClose} busy={pending} title="Código físico del cliente"
       description="Seleccioná el pallet interno y verificá que el código de la etiqueta identifique a ese pallet.">
       <form className="grid gap-4" onSubmit={(event) => event.preventDefault()}>
         <SearchableSelect label="Pallet de TrazFlow" placeholder="Seleccionar pallet" name="palletId" value={palletId}

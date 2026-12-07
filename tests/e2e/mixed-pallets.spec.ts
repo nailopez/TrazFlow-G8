@@ -165,7 +165,8 @@ for (const difference of [false, true]) {
     const before = await state(request);
     await test.step('Logística reingresa todo el pallet y exige motivo; reintentar no duplica historia', async () => {
       await login(page, 'logistica'); await page.goto('/dashboard/pallets');
-      await page.getByRole('button', { name: 'Reingresar pallet', exact: true }).click();
+      await page.getByRole('button', { name: 'Más acciones', exact: true }).click();
+      await page.getByRole('menuitem', { name: 'Reingresar pallet', exact: true }).click();
       const dialog = page.getByRole('dialog', { name: 'Reingresar pallet a depósito' });
       await dialog.getByLabel('QR del pallet').fill(code);
       await expect(dialog.getByRole('button', { name: 'Confirmar reingreso', exact: true })).toBeDisabled();

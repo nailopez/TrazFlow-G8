@@ -39,7 +39,7 @@ export function ErpSyncPanel({
   warehouses?: Warehouse[];
   /**
    * `strip`: un renglón de estado con "Detalle" plegable (rediseño, para pantallas donde la sincronización no es el
-   * tema principal, como Órdenes). El detalle es el mismo que el del panel completo.
+   * tema principal, como Órdenes y Pallets). El detalle es el mismo que el del panel completo, depósitos incluidos.
    */
   variant?: "panel" | "strip";
 }) {
@@ -102,6 +102,7 @@ export function ErpSyncPanel({
               Depósitos, productos, lotes, saldos de stock y órdenes se importan del ERP. Lo que ya avanzó en TrazFlow no se pisa.
             </p>
             <LastRun run={run} />
+            {warehouses ? <WarehouseList warehouses={warehouses} /> : null}
           </div>
         ) : null}
       </section>

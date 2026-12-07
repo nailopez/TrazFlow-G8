@@ -163,8 +163,11 @@ export type Pallet = {
   palletCreatedAt?: string;
 };
 
-/** Pallet con la marca de si ya tiene eventos de trazabilidad (la base impide eliminarlo). */
-export type PalletWithHistory = Pallet & { hasHistory: boolean };
+/**
+ * Pallet con la marca de si ya tiene eventos de trazabilidad (la base impide eliminarlo) y la fecha de su último
+ * evento (escaneo, ubicación, despacho, recepción…), para la columna "Último movimiento" del listado.
+ */
+export type PalletWithHistory = Pallet & { hasHistory: boolean; lastEventAt?: string | null };
 
 /** Días de cada nivel de alerta de vencimiento, configurables por empresa (TRZ-90). */
 export type ExpirationThresholds = {
