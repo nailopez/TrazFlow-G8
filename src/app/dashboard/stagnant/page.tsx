@@ -13,6 +13,7 @@ import { ErpWarehouseRedistribution } from "@/components/stagnant/erp-warehouse-
 import { isErpEnabled } from "@/lib/erp-sync/enabled";
 import { getErpStockOverview } from "@/lib/erp-stock/queries";
 import { suggestWarehouseRedistributions } from "@/lib/redistribution/erp-warehouses";
+import { withOrigin } from "@/lib/navigation/back-link";
 
 export const metadata: Metadata = {
   title: "Mercadería inmovilizada | TrazFlow",
@@ -111,7 +112,7 @@ export default async function StagnantInventoryPage({
             <tbody className="divide-y divide-[var(--line)]">
               {visiblePallets.map((pallet) => (
                 <tr key={pallet.id}>
-                  <td><Link href={`/dashboard/traceability?qr=${encodeURIComponent(pallet.qrCode)}`} className="table-action code">{pallet.qrCode}</Link></td>
+                  <td><Link href={withOrigin(`/dashboard/traceability?qr=${encodeURIComponent(pallet.qrCode)}`, "inmovilizada")} className="table-action code">{pallet.qrCode}</Link></td>
                   <td>{pallet.contents && pallet.contents.length > 1 ? <PalletContentList items={pallet.contents} /> : <><p className="font-semibold">{pallet.productName}</p><p className="text-xs text-[var(--ink-3)]">SKU {pallet.productSku}<span className="md:hidden"> · Lote {pallet.batchNumber}</span> · {pallet.quantity !== null ? `${NUMBER_FORMATTER.format(pallet.quantity)} ${pallet.unitOfMeasure}` : "cantidad sin definir"}</p></>}</td>
                   <td className="table-secondary-column font-mono text-[var(--ink-2)]">{pallet.batchNumber}</td>
                   <td><PalletStatusBadge status={pallet.status} /></td>

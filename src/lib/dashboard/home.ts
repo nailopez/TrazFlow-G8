@@ -4,6 +4,8 @@
  * Ninguna cifra se completa con valores supuestos: un día sin dato queda en null.
  */
 
+import { withOrigin } from "@/lib/navigation/back-link";
+
 const DAY = 86_400_000;
 const DATE_PARTS = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit",
@@ -112,7 +114,7 @@ export function expiryEvents(alerts: {
     date: alert.expirationDate,
     title: alert.productName,
     detail: `Lote ${alert.batchNumber} · ${count} ${count === 1 ? "registro" : "registros"} con stock`,
-    href: `/dashboard/traceability?view=lotes&lote=${encodeURIComponent(alert.batchNumber)}`,
+    href: withOrigin(`/dashboard/traceability?view=lotes&lote=${encodeURIComponent(alert.batchNumber)}`, "inicio"),
   }));
 }
 

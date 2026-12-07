@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/design-system";
 import { ExpirationThresholdsForm } from "@/components/dashboard/expiration-thresholds-form";
 import type { DistributorStockAlert, ExpirationAlert, ExpirationThresholds } from "@/lib/types";
+import { withOrigin } from "@/lib/navigation/back-link";
 
 // Dónde está la mercadería: las alertas de stock siempre son de distribuidoras.
 type AlertOrigin = ExpirationAlert["source"];
@@ -59,7 +60,7 @@ function unifyAlerts(expirationAlerts: ExpirationAlert[], stockAlerts: Distribut
     origin: alert.source,
     situation: `Vence en ${alert.daysRemaining} ${alert.daysRemaining === 1 ? "día" : "días"}`,
     supportingDetail: `${NUMBER_FORMATTER.format(alert.quantity)} ${alert.unitOfMeasure} disponibles`,
-    href: `/dashboard/traceability?view=lotes&lote=${encodeURIComponent(alert.batchNumber)}`,
+    href: withOrigin(`/dashboard/traceability?view=lotes&lote=${encodeURIComponent(alert.batchNumber)}`, "alertas"),
   }));
 
   const stocks: UnifiedAlert[] = stockAlerts.map((alert) => ({

@@ -34,6 +34,7 @@ import { differenceWarning } from "@/lib/orders/lines";
 import {
   OrderStatusBadge, EmptyState, Facts, InlineAlert, PageHeader, Panel, PalletStatusBadge, SectionHeader, TabNav, TableShell,
 } from "@/components/ui/design-system";
+import { withOrigin } from "@/lib/navigation/back-link";
 
 export const metadata: Metadata = {
   title: "Detalle de orden | TrazFlow",
@@ -143,7 +144,7 @@ export default async function DispatchOrderDetailPage({
   const tabHref = (value: string) => `/dashboard/orders/${order.id}?tab=${value}`;
   const validatedCount = palletValidations.filter((pallet) => pallet.validatedAt).length;
   const printableIds = [...new Set(associatedPallets.map((pallet) => pallet.id))].slice(0, MAX_LABELS);
-  const printHref = printableIds.length ? `/dashboard/pallets/print?ids=${printableIds.join(",")}` : null;
+  const printHref = printableIds.length ? withOrigin(`/dashboard/pallets/print?ids=${printableIds.join(",")}`, `orden:${id}`) : null;
   const mismatchedLines = linesComparison?.hasLines ? linesComparison.rows.filter((row) => row.difference !== 0) : [];
 
   return (

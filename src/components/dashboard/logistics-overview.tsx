@@ -30,6 +30,7 @@ import { formatOrderDate, orderDisplayCode } from "@/lib/orders/display";
 import { ORDER_STATUS_LABELS } from "@/lib/orders/labels";
 import type { StockAlertsResult } from "@/lib/stock-alerts/queries";
 import type { ExpirationAlert } from "@/lib/types";
+import { withOrigin } from "@/lib/navigation/back-link";
 
 const NUMBER_FORMATTER = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 });
 const PRIORITY: Record<AlertStatus, number> = { critical: 0, caution: 1, upcoming: 2 };
@@ -74,7 +75,7 @@ export function LogisticsOverview({ data }: { data: ControlCenterData }) {
       location: alert.currentLocation ?? "Sin ubicación registrada",
       identification: `SKU ${alert.productSku} · Lote ${alert.batchNumber}`,
       detail: `Vence en ${alert.daysRemaining} ${alert.daysRemaining === 1 ? "día" : "días"} · ${NUMBER_FORMATTER.format(alert.quantity)} ${alert.unitOfMeasure} disponibles`,
-      href: `/dashboard/traceability?view=lotes&lote=${encodeURIComponent(alert.batchNumber)}`,
+      href: withOrigin(`/dashboard/traceability?view=lotes&lote=${encodeURIComponent(alert.batchNumber)}`, "inicio"),
       action: "Revisar lote",
     })),
     ...stockData.alerts.map((alert) => ({

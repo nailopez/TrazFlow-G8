@@ -15,7 +15,7 @@ test("una orden despachada del ERP con pallets habilita remito, etiquetas, Excel
   expect(actions.map(({ label, href, download }) => ({ label, href, download }))).toEqual([
     { label: "Ver detalle", href: `/dashboard/orders/${base.id}`, download: undefined },
     { label: "Ver remito", href: `/dashboard/orders/${base.id}/remito`, download: undefined },
-    { label: "Imprimir etiquetas", href: "/dashboard/pallets/print?ids=a,b", download: undefined },
+    { label: "Imprimir etiquetas", href: "/dashboard/pallets/print?ids=a,b&desde=ordenes", download: undefined },
     { label: "Exportar trazabilidad (Excel)", href: `/dashboard/traceability/export?orden=${base.id}`, download: true },
     { label: "Ver reporte al ERP", href: "/dashboard/integrations?tab=actividad&q=SAL-ORD-2026-00012", download: undefined },
   ]);

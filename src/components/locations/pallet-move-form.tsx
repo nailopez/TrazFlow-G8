@@ -18,6 +18,7 @@ import { useLocationFeedback } from "./use-location-feedback";
 import { SearchableSelect } from "./searchable-select";
 import { occupancy } from "@/lib/locations/capacity";
 import { suggestLocation } from "@/lib/locations/suggest";
+import { withOrigin } from "@/lib/navigation/back-link";
 
 const initial: LocationActionState = { error: null, success: null };
 function Result({ state }: { state: LocationActionState }) {
@@ -116,7 +117,7 @@ export function PalletMoveForm({ locations, pallets, warehouses = [], layouts = 
         <SearchableSelect label="Pallet" placeholder="Seleccionar pallet" name="palletId" value={palletId} required disabled={busy} options={pallets.map((p) => ({ value: p.id, label: `${p.qrCode} · ${p.productName}`, search: p.productSku }))} onChange={(value) => { choosePallet(value); clearMoveError(); setScanError(null); }} />
         <button type="button" className="button-secondary" disabled={busy} onClick={() => { setScanError(null); clearMoveError(); setScan("pallet"); }}><ScanLine aria-hidden="true" />Escanear pallet</button>
       </div>
-      {pallet && <div className="move-current"><p>Ubicación actual: <strong>{pallet.currentLocation ?? "Sin asignar"}</strong></p><Link className="table-action" href={`/dashboard/traceability?qr=${encodeURIComponent(pallet.qrCode)}`}>Ver ficha e historial</Link></div>}
+      {pallet && <div className="move-current"><p>Ubicación actual: <strong>{pallet.currentLocation ?? "Sin asignar"}</strong></p><Link className="table-action" href={withOrigin(`/dashboard/traceability?qr=${encodeURIComponent(pallet.qrCode)}`, pallet.warehouseCode ? `ubicaciones:${pallet.warehouseCode}` : "ubicaciones")}>Ver ficha e historial</Link></div>}
       {pallet && <PalletScanDetails key={`${pallet.id}:${pallet.currentLocation}:${moved.state.success}:${scanVersion}`} qrCode={pallet.qrCode} />}
       {canMove && <>
         {suggestion.kind === "suggested" && <div className="move-suggestion"><strong>Ubicación sugerida</strong><p>{suggestion.location.warehouse_code} / {suggestion.location.code} · {locationDescription(suggestion.location)}</p><p>{suggestion.count}{suggestion.known ? ` / ${suggestion.location.capacity} pallets · ${Number(occupancy(suggestion.count, suggestion.location.capacity).percent?.toFixed(1))}% · ${occupancy(suggestion.count, suggestion.location.capacity).label}` : " pallets · Capacidad sin definir"}</p><p className="meta">{suggestion.known ? "Tiene el menor porcentaje de ocupación entre las ubicaciones disponibles." : "Tiene la menor cantidad de pallets entre las ubicaciones sin capacidad definida. El espacio disponible no está verificado: comprobalo físicamente."}</p><button type="button" className="button-secondary button-sm" disabled={busy} onClick={() => { setLocationId(suggestion.location.id); clearMoveError(); setScanError(null); }}>Aceptar sugerencia</button></div>}

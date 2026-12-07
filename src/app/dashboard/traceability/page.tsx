@@ -8,10 +8,11 @@ import { PalletTraceability } from "@/components/traceability/pallet-traceabilit
 import { hasRole, requireUserProfile } from "@/lib/auth/session";
 import { getLotTraceability, getPalletsTimeline, getPalletTraceability } from "@/lib/traceability/queries";
 import { EmptyState, InlineAlert, PageHeader } from "@/components/ui/design-system";
+import { backFromOrigin, type BackLink } from "@/lib/navigation/back-link";
 
 export const metadata: Metadata = { title: "Trazabilidad | TrazFlow" };
 
-type TraceabilitySearchParams = { qr?: string; status?: string; view?: string; lote?: string };
+type TraceabilitySearchParams = { qr?: string; status?: string; view?: string; lote?: string; desde?: string };
 
 export default async function TraceabilityPage({ searchParams }: { searchParams: Promise<TraceabilitySearchParams> }) {
   const profile = await requireUserProfile();
@@ -26,22 +27,27 @@ export default async function TraceabilityPage({ searchParams }: { searchParams:
   }
 
   const isTooLong = query.length > 512;
+  // "Volver" lleva a la pantalla de origen (?desde=); sin origen, al listado de siempre.
+  const origin = backFromOrigin(typeof params.desde === "string" ? params.desde : null, profile.role);
   if (isLots) {
     if (!hasRole(profile, "logistics_manager")) redirect("/dashboard/locations");
     const lots = isTooLong ? null : await getLotTraceability(query);
     // TRZ-58: una línea de tiempo por lote, con los eventos de todos sus pallets.
     const timelines = Object.fromEntries(await Promise.all((lots ?? []).map(async (lot) =>
       [lot.batchId, await getPalletsTimeline(lot.pallets.map(({ pallet }) => pallet.id), profile.companyId)] as const)));
-    return <TraceabilityLayout backHref="/dashboard/lots" backLabel="Lotes" title="lote">{isTooLong ? <TooLongMessage /> : !lots || lots.length === 0 ? <NotFoundMessage entity="lote" /> : <LotTraceability lots={lots} timelines={timelines} />}</TraceabilityLayout>;
+    return <TraceabilityLayout back={origin ?? { href: "/dashboard/lots", label: "Volver a Lotes" }} title="lote">{isTooLong ? <TooLongMessage /> : !lots || lots.length === 0 ? <NotFoundMessage entity="lote" /> : <LotTraceability lots={lots} timelines={timelines} />}</TraceabilityLayout>;
   }
 
   const pallet = isTooLong ? null : await getPalletTraceability(query, profile.companyId);
   const timeline = pallet ? await getPalletsTimeline([pallet.pallet.id], profile.companyId) : [];
-  return <TraceabilityLayout backHref={profile.role === "warehouse_operator" ? "/dashboard/locations" : "/dashboard/pallets"} backLabel={profile.role === "warehouse_operator" ? "Ubicaciones" : "Pallets"} title="pallet">{isTooLong ? <TooLongMessage /> : !pallet ? <NotFoundMessage entity="pallet" /> : <PalletTraceability traceability={pallet} timeline={timeline} canPrint={profile.role === "logistics_manager"} />}</TraceabilityLayout>;
+  const fallback: BackLink = profile.role === "warehouse_operator"
+    ? { href: "/dashboard/locations", label: "Volver a Ubicaciones" }
+    : { href: "/dashboard/pallets", label: "Volver a Pallets" };
+  return <TraceabilityLayout back={origin ?? fallback} title="pallet">{isTooLong ? <TooLongMessage /> : !pallet ? <NotFoundMessage entity="pallet" /> : <PalletTraceability traceability={pallet} timeline={timeline} canPrint={profile.role === "logistics_manager"} />}</TraceabilityLayout>;
 }
 
-function TraceabilityLayout({ backHref, backLabel, title, children }: { backHref: string; backLabel: string; title: string; children: React.ReactNode }) {
-  return <div className="app-page"><PageHeader title={`Trazabilidad de ${title}`} description="Consultá todo el recorrido registrado." action={<Link href={backHref} className="no-print button-secondary"><ArrowLeft aria-hidden="true" />Volver a {backLabel}</Link>} />{children}</div>;
+function TraceabilityLayout({ back, title, children }: { back: BackLink; title: string; children: React.ReactNode }) {
+  return <div className="app-page"><PageHeader title={`Trazabilidad de ${title}`} description="Consultá todo el recorrido registrado." action={<Link href={back.href} className="no-print button-secondary"><ArrowLeft aria-hidden="true" />{back.label}</Link>} />{children}</div>;
 }
 
 function TooLongMessage() {
